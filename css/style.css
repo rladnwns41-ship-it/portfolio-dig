@@ -719,12 +719,12 @@ section:not(#top){padding:80px 6vw!important;min-height:0!important}#stack,#work
 .p95{font-size:13px; color:#888; max-width:280px; text-align:right; line-height:1.6;}
 .p96{padding:0 8vw;}
 .p97{position:relative; height:520px; perspective:1800px; cursor:pointer; overflow:visible; contain:layout paint;}
-.p98{position:absolute; top:16px; left:20px; font-size:10px; letter-spacing:0.2em; color:rgba(255,255,255,0.5); text-transform:uppercase;}
+.p98{position:absolute; top:16px; left:20px; right:96px; font-size:10px; line-height:1.5; letter-spacing:0.2em; color:rgba(255,255,255,0.5); text-transform:uppercase; overflow-wrap:break-word;}
 .p99{position:absolute; bottom:20px; left:20px; right:20px;}
 .p100{font-family:'Fraunces',serif; font-size:22px; font-weight:400; letter-spacing:-0.02em; line-height:1.1; margin-bottom:6px;}
 .p101{font-size:11px; color:rgba(255,255,255,0.6); letter-spacing:0.05em;}
-.p102{position:absolute; top:16px; right:20px; font-family:'JetBrains Mono',monospace; font-size:10px; color:rgba(255,255,255,0.35);}
-.p103{position:absolute; top:34px; right:20px; font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:0.1em; color:rgba(255,255,255,0.3);}
+.p102{position:absolute; top:16px; right:20px; font-family:'JetBrains Mono',monospace; font-size:10px; color:rgba(255,255,255,0.35); white-space:nowrap; text-align:right;}
+.p103{position:absolute; top:34px; right:20px; font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:0.1em; color:rgba(255,255,255,0.3); white-space:nowrap; text-align:right;}
 .p104{text-align:center; margin-top:32px; font-size:11px; letter-spacing:0.3em; color:#666; text-transform:uppercase;}
 .p105{padding:200px 8vw; border-top:1px solid rgba(255,255,255,0.06);}
 .p106{display:flex; justify-content:space-between; align-items:end; margin-bottom:64px;}
