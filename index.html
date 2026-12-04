@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <title>dig — Portfolio</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<style>x-dc{display:none!important}html,body{background:#0a0a0a}</style>
 
 </head>
 <body>
@@ -127,7 +128,7 @@
   <div class="p56">
     <a href="#work" sc-camel-on-click="{{ navWork }}" class="p57" data-edit="cx.navWork">{{ cx.navWork }}</a>
     <a href="#archive" sc-camel-on-click="{{ navArchive }}" class="p58" data-edit="cx.navArchive">{{ cx.navArchive }}</a>
-    <a href="#doodle" sc-camel-on-click="{{ navDoodle }}" class="p58" data-edit="cx.navDoodle" style="{{ ddNavStyle }}">{{ cx.navDoodle }}</a>
+    <sc-if value="{{ ddShow }}" hint-placeholder-val="{{ false }}"><a href="#doodle" sc-camel-on-click="{{ navDoodle }}" class="p58" data-edit="cx.navDoodle">{{ cx.navDoodle }}</a></sc-if>
     <a href="#about" sc-camel-on-click="{{ navAbout }}" class="p59" data-edit="cx.navAbout">{{ cx.navAbout }}</a>
     <a href="#stack" sc-camel-on-click="{{ navStack }}" class="p60" data-edit="cx.navStack">{{ cx.navStack }}</a>
     <a href="#timeline" sc-camel-on-click="{{ navTimeline }}" class="p61" data-edit="cx.navJourney">{{ cx.navJourney }}</a>
@@ -222,7 +223,7 @@
       </sc-for>
     </div>
     <div class="p104"><span data-edit="t.hoverHint">{{ t.hoverHint }}</span></div>
-    <div class="edit-add" style="{{ addStyle }}"><button sc-camel-on-click="{{ addWork2 }}" class="edit-add-btn">＋ 카드 추가</button></div>
+    <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><div class="edit-add"><button sc-camel-on-click="{{ addWork2 }}" class="edit-add-btn">＋ 카드 추가</button></div></sc-if>
   </div>
 </section>
 
@@ -258,7 +259,8 @@
   </div>
 </section>
 
-<section id="doodle" class="ddc-section" style="{{ ddSectionStyle }}">
+<sc-if value="{{ ddShow }}" hint-placeholder-val="{{ false }}">
+<section id="doodle" class="ddc-section">
   <div class="ddc-head reveal" data-reveal="">
     <div class="ddc-eyebrow" data-edit="cx.doodleEyebrow">{{ cx.doodleEyebrow }}</div>
     <h2 class="ddc-title" style="{{ ddTitleStyle }}" data-edit="t.doodleTitle">{{ t.doodleTitle }}</h2>
@@ -286,8 +288,9 @@
       <button sc-camel-on-click="{{ dt.go }}" style="{{ dt.style }}" aria-label="두들 선택"></button>
     </sc-for>
   </div>
-  <div class="edit-add" style="{{ addStyle }}"><button sc-camel-on-click="{{ addDoodle }}" class="edit-add-btn">＋ 두들 추가</button></div>
+  <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><div class="edit-add"><button sc-camel-on-click="{{ addDoodle }}" class="edit-add-btn">＋ 두들 추가</button></div></sc-if>
 </section>
+</sc-if>
 
 <section id="case" class="p119" data-layout="padding:200px 8vw; background:transparent; border-top:1px solid rgba(255,255,255,0.06); display:none;">
   <div class="reveal" data-reveal="">
@@ -355,7 +358,7 @@
       </div>
     </sc-for>
   </div>
-  <div class="edit-add" style="{{ addStyle }}"><button sc-camel-on-click="{{ addStackCat }}" class="edit-add-btn">＋ 분류 추가</button></div>
+  <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><div class="edit-add"><button sc-camel-on-click="{{ addStackCat }}" class="edit-add-btn">＋ 분류 추가</button></div></sc-if>
 </section>
 
 <section id="timeline" class="p152" data-layout="padding:200px 8vw; background:transparent; border-top:1px solid rgba(255,255,255,0.06);">
@@ -372,7 +375,7 @@
       </div>
     </sc-for>
   </div>
-  <div class="edit-add" style="{{ addStyle }}"><button sc-camel-on-click="{{ addTimeline }}" class="edit-add-btn">＋ 항목 추가</button></div>
+  <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><div class="edit-add"><button sc-camel-on-click="{{ addTimeline }}" class="edit-add-btn">＋ 항목 추가</button></div></sc-if>
 </section>
 
 <section id="contact" class="contact-section p160" data-layout="padding:120px 8vw; position:relative;">
@@ -397,11 +400,13 @@
   <div><span data-edit="cx.footerCopy">{{ cx.footerCopy }}</span><span data-edit="t.footer">{{ t.footer }}</span></div>
 </footer>
 
-<div class="edit-bar" style="{{ editBarStyle }}">
+<sc-if value="{{ showEditBar }}" hint-placeholder-val="{{ false }}">
+<div class="edit-bar">
   <span class="edit-bar-hint">{{ editHint }}</span>
   <button sc-camel-on-click="{{ toggleEdit }}" class="edit-bar-btn main">{{ editToggleLabel }}</button>
   <button sc-camel-on-click="{{ editLogout }}" class="edit-bar-btn">로그아웃</button>
 </div>
+</sc-if>
 </x-dc>
 <script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:&quot;100%&quot;,&quot;height&quot;:&quot;100%&quot;}}"></script>
 

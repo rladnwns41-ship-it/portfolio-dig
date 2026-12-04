@@ -92,7 +92,7 @@ class Component extends DCLogic {
 
   _ddItems() {
     return (this.state.doodles || []).map(u => ({
-      key: 'u:' + u.id, id: u.id, effect: u.effect || 'none',
+      key: 'u:' + u.id, id: u.id, effect: 'none',
       name: u.title || '', desc: u.desc || '', image: u.image || '', link: u.link || '',
     }));
   }
@@ -211,19 +211,17 @@ class Component extends DCLogic {
   }
 
   _doodleFields(d) {
-    const DD = window.DigDoodle;
     return [
       { name: 'title', label: '이름', value: d.name || '', required: true },
       { name: 'desc', label: '설명', type: 'textarea', value: d.desc || '' },
       { name: 'image', label: '사진', type: 'image', value: d.image || '', required: true },
       { name: 'link', label: '링크 (선택 · 아래에 "링크 열기" 버튼)', value: d.link || '' },
-      { name: 'effect', label: '애니메이션 효과', type: 'chips', value: d.effect || 'none', options: (DD ? DD.EFFECT_LIST : []).map(e => ({ id: e.id, label: e.ko })) },
     ];
   }
 
   _openDoodle(id) {
     const E = window.DigEditor;
-    const pack = (v) => ({ title: v.title.trim(), desc: v.desc.trim(), image: v.image || '', link: v.link.trim(), effect: v.effect || 'none' });
+    const pack = (v) => ({ title: v.title.trim(), desc: v.desc.trim(), image: v.image || '', link: v.link.trim(), effect: 'none' });
     if (id === 'new') {
       E.open({
         title: '새 두들 추가',
@@ -771,7 +769,8 @@ class Component extends DCLogic {
       heroWord1: heroWord,
       cx,
       editing,
-      editBarStyle: this.state.authed && !this.state.isAdmin ? '' : 'display:none;',
+      showEditBar: !!(this.state.authed && !this.state.isAdmin),
+      ddShow,
       editToggleLabel: editing ? '✎ 편집 중 — 끄기' : '✎ 편집 켜기',
       editHint: editing ? '노란 점선을 누르면 수정돼요' : '지금은 방문자 화면이에요',
       toggleEdit: () => {
@@ -780,7 +779,6 @@ class Component extends DCLogic {
         this.setState({ editOn: on });
       },
       editLogout: () => { if (this._auth) this._auth.signOut(); },
-      addStyle: editing ? '' : 'display:none;',
       addWork2: () => this._openWork('new'),
       addDoodle: () => this._openDoodle('new'),
       addTimeline: () => this._openListItem('timeline', -1),
@@ -789,8 +787,6 @@ class Component extends DCLogic {
       doodleStageRef: this.doodleStageRef,
       doodleFlowRef: this.doodleFlowRef,
       navDoodle: scrollToId('doodle'),
-      ddSectionStyle: ddShow ? '' : 'display:none;',
-      ddNavStyle: ddShow ? '' : 'display:none;',
       ddTitleStyle: T.doodleTitle ? '' : 'display:none;',
       ddHintStyle: T.doodleHint ? '' : 'display:none;',
       ddFlowStyle: ddItems.length ? '' : 'display:none;',
