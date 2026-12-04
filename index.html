@@ -103,6 +103,44 @@
           <input value="{{ nwDesc }}" sc-camel-on-input="{{ onNwDesc }}" placeholder="설명" class="p47" data-layout="width:100%; padding:12px 14px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); color:#f5f5f5; font-family:inherit; font-size:13px; outline:none;">
           <button sc-camel-on-click="{{ addWork }}" style-hover="opacity:0.85;" class="p48" data-layout="padding:14px; border-radius:14px; background:#f5f5f5; color:#0a0a0a; border:none; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:opacity .3s;">작품 추가</button>
 
+          <div class="p39"></div>
+          <div class="p40">두들 탭 인트로</div>
+          <input value="{{ ddcTitle }}" sc-camel-on-input="{{ onDdcTitle }}" placeholder="제목 (비우면 기본: 넘겨보시고요.)" style="{{ ddInput }}">
+          <input value="{{ ddcHint }}" sc-camel-on-input="{{ onDdcHint }}" placeholder="설명 (비우면 기본 문구)" style="{{ ddInput }}">
+          <button sc-camel-on-click="{{ ddcSave }}" style-hover="opacity:0.85;" class="p48">인트로 저장</button>
+
+          <div class="p40">기본 두들 표시 (흰색 = 보임)</div>
+          <div class="dda-chips">
+            <sc-for list="{{ ddBuiltins }}" as="bi" hint-placeholder-count="10">
+              <button sc-camel-on-click="{{ bi.toggle }}" style="{{ bi.style }}">{{ bi.label }}</button>
+            </sc-for>
+          </div>
+
+          <div class="p40">새 두들 올리기</div>
+          <input value="{{ dnName }}" sc-camel-on-input="{{ onDnName }}" placeholder="두들 이름 *" style="{{ ddInput }}">
+          <input value="{{ dnDesc }}" sc-camel-on-input="{{ onDnDesc }}" placeholder="한 줄 설명" style="{{ ddInput }}">
+          <label class="dda-file"><input type="file" accept="image/*" sc-camel-on-change="{{ onDnFile }}">{{ dnFileLabel }}</label>
+          <input value="{{ dnUrl }}" sc-camel-on-input="{{ onDnUrl }}" placeholder="또는 이미지 주소 (https://...)" style="{{ ddInput }}">
+          <input value="{{ dnLink }}" sc-camel-on-input="{{ onDnLink }}" placeholder="링크 (선택 · 두들 아래 '링크 열기' 버튼)" style="{{ ddInput }}">
+          <div class="dda-label">애니메이션 효과</div>
+          <div class="dda-chips">
+            <sc-for list="{{ dnEffects }}" as="ef" hint-placeholder-count="6">
+              <button sc-camel-on-click="{{ ef.pick }}" style="{{ ef.style }}">{{ ef.label }}</button>
+            </sc-for>
+          </div>
+          <img src="{{ dnPreviewSrc }}" alt="" style="{{ dnPreviewStyle }}">
+          <sc-if value="{{ hasDnMsg }}" hint-placeholder-val="{{ false }}">
+            <div class="dda-msg">{{ dnMsg }}</div>
+          </sc-if>
+          <button sc-camel-on-click="{{ dnSave }}" style-hover="opacity:0.85;" class="p48">{{ dnSaveLabel }}</button>
+          <div class="p29">올린 두들 · {{ doodleCount }}</div>
+          <sc-for list="{{ doodleAdmin }}" as="dd" hint-placeholder-count="1">
+            <div class="p37">
+              <div class="p38">{{ dd.title }}<span class="dda-meta">{{ dd.meta }}</span></div>
+              <button sc-camel-on-click="{{ dd.remove }}" style-hover="background:#ff5050; border-color:#ff5050; color:#fff;" class="p34">삭제</button>
+            </div>
+          </sc-for>
+
           <button sc-camel-on-click="{{ doLogout }}" style-hover="color:#f5f5f5;" class="p49" data-layout="margin-top:8px; padding:12px; border-radius:14px; background:transparent; border:1px solid rgba(255,255,255,0.12); color:#888; font-family:inherit; font-size:13px; cursor:pointer;">로그아웃</button>
         </div>
       </sc-if>
@@ -121,9 +159,9 @@
 <nav class="p53" data-layout="position:sticky; top:20px; margin:20px; z-index:100; padding:20px 40px; border-radius:20px; display:flex; justify-content:space-between; align-items:center; backdrop-filter:blur(20px); background:rgba(10,10,10,0.6); border-bottom:1px solid rgba(255,255,255,0.06);">
   <a href="#top" class="p54">dig<span class="p55">.</span></a>
   <div class="p56">
-    <a href="#doodle" sc-camel-on-click="{{ navDoodle }}" class="p57">Doodle</a>
     <a href="#work" sc-camel-on-click="{{ navWork }}" class="p57">Work</a>
     <a href="#archive" sc-camel-on-click="{{ navArchive }}" class="p58">Archive</a>
+    <a href="#doodle" sc-camel-on-click="{{ navDoodle }}" class="p58">Doodle</a>
     <a href="#about" sc-camel-on-click="{{ navAbout }}" class="p59">About</a>
     <a href="#stack" sc-camel-on-click="{{ navStack }}" class="p60">Stack</a>
     <a href="#timeline" sc-camel-on-click="{{ navTimeline }}" class="p61">Journey</a>
@@ -152,38 +190,6 @@
   <div class="p70">
     <span>{{ t.scroll }}</span>
     <div class="p71"></div>
-  </div>
-</section>
-
-<section id="doodle" class="dd-section">
-  <div class="dd-head">
-    <div class="reveal" data-reveal="">
-      <div class="dd-eyebrow">00 — Doodle</div>
-      <h2 class="dd-title">{{ t.doodleTitle }}</h2>
-    </div>
-    <div class="reveal dd-hint" data-reveal="">{{ t.doodleHint }}</div>
-  </div>
-  <div class="dd-main">
-    <div class="dd-stage-wrap">
-      <div ref="{{ doodleStageRef }}" class="dd-stage"></div>
-      <div class="dd-chip">{{ ddChip }}</div>
-    </div>
-    <div class="dd-info">
-      <div class="dd-kicker">{{ ddKicker }}</div>
-      <div class="dd-name">{{ ddName }}</div>
-      <p class="dd-desc">{{ ddDesc }}</p>
-    </div>
-  </div>
-  <div class="dd-strip">
-    <sc-for list="{{ doodleCards }}" as="c" hint-placeholder-count="10">
-      <button sc-camel-on-click="{{ c.open }}" class="dd-card" style="{{ c.cardStyle }}">
-        <div class="dd-thumb" style="{{ c.bgStyle }}">
-          <span class="dd-icon">{{ c.icon }}</span>
-        </div>
-        <div class="dd-card-name">{{ c.name }}</div>
-        <div class="dd-card-meta"><span>{{ c.num }}</span></div>
-      </button>
-    </sc-for>
   </div>
 </section>
 
@@ -283,6 +289,35 @@
       </a>
     </sc-for>
     <button sc-camel-on-click="{{ toggleArchive }}" style="{{ moreStyle }}" style-hover="border-color:rgba(255,255,255,0.4); color:#f5f5f5;">{{ moreLabel }}</button>
+  </div>
+</section>
+
+<section id="doodle" class="ddc-section">
+  <div class="ddc-head reveal" data-reveal="">
+    <div class="ddc-eyebrow">Doodle</div>
+    <h2 class="ddc-title">{{ ddTitleText }}</h2>
+    <p class="ddc-hint" style="{{ ddHintStyle }}">{{ ddHintText }}</p>
+  </div>
+  <div ref="{{ doodleFlowRef }}" class="ddc-flow">
+    <sc-for list="{{ ddCards }}" as="c" hint-placeholder-count="5">
+      <div class="ddc-card" style="{{ c.style }}" sc-camel-on-click="{{ c.pick }}">
+        <img src="{{ c.img }}" alt="" draggable="false">
+      </div>
+    </sc-for>
+    <div class="ddc-live"><div ref="{{ doodleStageRef }}" class="ddc-stage"></div></div>
+    <button class="ddc-nav ddc-prev" sc-camel-on-click="{{ ddPrev }}" aria-label="이전">←</button>
+    <button class="ddc-nav ddc-next" sc-camel-on-click="{{ ddNext }}" aria-label="다음">→</button>
+  </div>
+  <div class="ddc-meta">
+    <div class="ddc-count">{{ ddCount }}</div>
+    <div class="ddc-name">{{ ddName }}</div>
+    <p class="ddc-desc">{{ ddDesc }}</p>
+    <a class="ddc-link" href="{{ ddLink }}" target="_blank" rel="noopener" style="{{ ddLinkStyle }}">{{ ddLinkLabel }}</a>
+  </div>
+  <div class="ddc-dots">
+    <sc-for list="{{ ddDots }}" as="dt" hint-placeholder-count="10">
+      <button sc-camel-on-click="{{ dt.go }}" style="{{ dt.style }}" aria-label="두들 선택"></button>
+    </sc-for>
   </div>
 </section>
 

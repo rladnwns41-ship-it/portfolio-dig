@@ -445,7 +445,7 @@
     canvas.setAttribute('aria-hidden', 'true');
     host.appendChild(canvas);
     const c = canvas.getContext('2d');
-    let W = 1, H = 1, entry = null, fx = null, bursts = [];
+    let W = 1, H = 1, entry = null, fx = null, bursts = [], img = null;
     let raf = 0, last = 0, time = 0, visible = true;
     const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -459,11 +459,21 @@
       render(0);
     }
 
+    function drawPhoto() {
+      c.fillStyle = '#0d0d10'; c.fillRect(0, 0, W, H);
+      if (img && img.complete && img.naturalWidth) {
+        const s = Math.max(W / img.naturalWidth, H / img.naturalHeight) * (1 + Math.sin(time * 0.25) * 0.015);
+        const w = img.naturalWidth * s, h = img.naturalHeight * s;
+        c.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+      }
+    }
+
     function render(dt) {
       if (!entry) return;
       time += dt;
       c.save();
-      (THEMES[entry.theme] || THEMES.default)(c, W, H, time, entry);
+      if (entry.image) drawPhoto();
+      else (THEMES[entry.theme] || THEMES.default)(c, W, H, time, entry);
       c.restore();
       if (fx) { fx.step(dt, time); c.save(); fx.draw(c, time); c.restore(); }
       if (bursts.length) {
@@ -518,6 +528,8 @@
       set(e) {
         if (entry && entry.key === e.key) return;
         entry = e; bursts = [];
+        img = null;
+        if (e.image) { img = new Image(); img.onload = () => render(0); img.src = e.image; }
         const make = EFFECTS[e.effect];
         fx = make ? make() : null;
         if (fx) fx.resize(W, H);
@@ -537,5 +549,54 @@
     };
   }
 
-  window.DigDoodle = { LIST, THUMB, THEMES, EFFECTS, createStage };
+    // 정지 화면 썸네일 (카드용)
+  const snapCache = {};
+  function snapshot(entry, w, h) {
+    const k = entry.key + '|' + w + 'x' + h;
+    if (snapCache[k]) return snapCache[k];
+    const cv = document.createElement('canvas');
+    cv.width = w * 2; cv.height = h * 2;
+    const c = cv.getContext('2d');
+    c.setTransform(2, 0, 0, 2, 0, 0);
+    (THEMES[entry.theme] || THEMES.default)(c, w, h, 1.2, entry);
+    const mk = EFFECTS[entry.effect];
+    if (mk) { const fx = mk(); fx.resize(w, h); for (let i = 0; i < 40; i++) fx.step(0.05, i * 0.05); fx.draw(c, 2); }
+    return (snapCache[k] = cv.toDataURL('image/jpeg', 0.85));
+  }
+
+  // 업로드 사진 압축 (Firestore 문서 1MB 제한 대응)
+  function compressImage(file, maxChars) {
+    const limit = maxChars || 900000;
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\//.test(file.type)) { reject(new Error('이미지 파일만 올릴 수 있어요.')); return; }
+      const url = URL.createObjectURL(file);
+      const im = new Image();
+      im.onload = () => {
+        URL.revokeObjectURL(url);
+        const cv = document.createElement('canvas'), cx = cv.getContext('2d');
+        let max = 1920, q = 0.88;
+        for (let i = 0; i < 14; i++) {
+          const sc = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+          cv.width = Math.max(1, Math.round(im.naturalWidth * sc));
+          cv.height = Math.max(1, Math.round(im.naturalHeight * sc));
+          cx.fillStyle = '#000'; cx.fillRect(0, 0, cv.width, cv.height);
+          cx.drawImage(im, 0, 0, cv.width, cv.height);
+          const out = cv.toDataURL('image/jpeg', q);
+          if (out.length <= limit) { resolve(out); return; }
+          if (q > 0.62) q -= 0.08; else max = Math.round(max * 0.8);
+        }
+        reject(new Error('이미지가 너무 커서 줄이지 못했어요.'));
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('이미지를 읽을 수 없어요.')); };
+      im.src = url;
+    });
+  }
+
+  const EFFECT_LIST = [
+    { id: 'none', ko: '없음' }, { id: 'snow', ko: '눈' }, { id: 'confetti', ko: '꽃가루' }, { id: 'hearts', ko: '하트' },
+    { id: 'petals', ko: '벚꽃' }, { id: 'leaves', ko: '낙엽' }, { id: 'fireworks', ko: '불꽃놀이' }, { id: 'stars', ko: '별' },
+    { id: 'balloons', ko: '풍선' }, { id: 'bats', ko: '박쥐' }, { id: 'jamo', ko: '한글' },
+  ];
+
+  window.DigDoodle = { LIST, THUMB, THEMES, EFFECTS, EFFECT_LIST, createStage, snapshot, compressImage };
 })();
