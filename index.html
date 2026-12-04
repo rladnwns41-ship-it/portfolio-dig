@@ -103,6 +103,34 @@
           <input value="{{ nwDesc }}" sc-camel-on-input="{{ onNwDesc }}" placeholder="설명" class="p47" data-layout="width:100%; padding:12px 14px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); color:#f5f5f5; font-family:inherit; font-size:13px; outline:none;">
           <button sc-camel-on-click="{{ addWork }}" style-hover="opacity:0.85;" class="p48" data-layout="padding:14px; border-radius:14px; background:#f5f5f5; color:#0a0a0a; border:none; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:opacity .3s;">작품 추가</button>
 
+          <div class="p39"></div>
+          <div class="p40">두들 관리 · {{ doodleCount }}</div>
+          <input value="{{ ddTitle }}" sc-camel-on-input="{{ onDdTitle }}" placeholder="두들 이름 * (예: 크리스마스)" style="{{ ddInput }}">
+          <div class="dd-adm-grid">
+            <label class="dd-adm-label">시작일<input type="date" value="{{ ddDate }}" sc-camel-on-input="{{ onDdDate }}" style="{{ ddInput }}"></label>
+            <label class="dd-adm-label">종료일 (선택)<input type="date" value="{{ ddEnd }}" sc-camel-on-input="{{ onDdEnd }}" style="{{ ddInput }}"></label>
+          </div>
+          <input value="{{ ddDescVal }}" sc-camel-on-input="{{ onDdDesc }}" placeholder="한 줄 설명" style="{{ ddInput }}">
+          <div class="dd-adm-label">애니메이션</div>
+          <div class="dd-chips">
+            <sc-for list="{{ ddEffects }}" as="ef" hint-placeholder-count="6">
+              <button sc-camel-on-click="{{ ef.pick }}" style="{{ ef.style }}">{{ ef.label }}</button>
+            </sc-for>
+          </div>
+          <label class="dd-file"><input type="file" accept="image/*" sc-camel-on-change="{{ onDdFile }}">{{ ddFileLabel }}</label>
+          <input value="{{ ddUrl }}" sc-camel-on-input="{{ onDdUrl }}" placeholder="또는 이미지 URL (사진 없이 올리면 기본 배경)" style="{{ ddInput }}">
+          <img src="{{ ddPreviewSrc }}" alt="" style="{{ ddPreviewStyle }}">
+          <sc-if value="{{ hasDdMsg }}" hint-placeholder-val="{{ false }}">
+            <div class="dd-adm-msg">{{ ddMsg }}</div>
+          </sc-if>
+          <button sc-camel-on-click="{{ ddSave }}" style-hover="opacity:0.85;" class="p48">{{ ddSaveLabel }}</button>
+          <sc-for list="{{ doodleAdmin }}" as="dd" hint-placeholder-count="1">
+            <div class="p37">
+              <div class="p38">{{ dd.title }}<span class="dd-adm-date">{{ dd.dateLabel }}</span></div>
+              <button sc-camel-on-click="{{ dd.remove }}" style-hover="background:#ff5050; border-color:#ff5050; color:#fff;" class="p34">삭제</button>
+            </div>
+          </sc-for>
+
           <button sc-camel-on-click="{{ doLogout }}" style-hover="color:#f5f5f5;" class="p49" data-layout="margin-top:8px; padding:12px; border-radius:14px; background:transparent; border:1px solid rgba(255,255,255,0.12); color:#888; font-family:inherit; font-size:13px; cursor:pointer;">로그아웃</button>
         </div>
       </sc-if>
@@ -121,6 +149,7 @@
 <nav class="p53" data-layout="position:sticky; top:20px; margin:20px; z-index:100; padding:20px 40px; border-radius:20px; display:flex; justify-content:space-between; align-items:center; backdrop-filter:blur(20px); background:rgba(10,10,10,0.6); border-bottom:1px solid rgba(255,255,255,0.06);">
   <a href="#top" class="p54">dig<span class="p55">.</span></a>
   <div class="p56">
+    <a href="#doodle" sc-camel-on-click="{{ navDoodle }}" class="p57">Doodle<span style="{{ ddNavDot }}"></span></a>
     <a href="#work" sc-camel-on-click="{{ navWork }}" class="p57">Work</a>
     <a href="#archive" sc-camel-on-click="{{ navArchive }}" class="p58">Archive</a>
     <a href="#about" sc-camel-on-click="{{ navAbout }}" class="p59">About</a>
@@ -151,6 +180,41 @@
   <div class="p70">
     <span>{{ t.scroll }}</span>
     <div class="p71"></div>
+  </div>
+</section>
+
+<section id="doodle" class="dd-section">
+  <div class="dd-head">
+    <div class="reveal" data-reveal="">
+      <div class="dd-eyebrow">00 — Doodle</div>
+      <h2 class="dd-title">{{ t.doodleTitle }}</h2>
+    </div>
+    <div class="reveal dd-hint" data-reveal="">{{ t.doodleHint }}</div>
+  </div>
+  <div class="dd-main">
+    <div class="dd-stage-wrap">
+      <div ref="{{ doodleStageRef }}" class="dd-stage"></div>
+      <div class="dd-chip">{{ ddChip }}</div>
+    </div>
+    <div class="dd-info">
+      <div class="dd-kicker">{{ ddKicker }}</div>
+      <div class="dd-name">{{ ddName }}</div>
+      <p class="dd-desc">{{ ddDesc }}</p>
+      <div class="dd-count">{{ ddCount }}</div>
+      <button sc-camel-on-click="{{ ddBack }}" style="{{ ddBackStyle }}">{{ t.doodleBack }}</button>
+    </div>
+  </div>
+  <div class="dd-strip">
+    <sc-for list="{{ doodleCards }}" as="c" hint-placeholder-count="6">
+      <button sc-camel-on-click="{{ c.open }}" class="dd-card" style="{{ c.cardStyle }}">
+        <div class="dd-thumb" style="{{ c.bgStyle }}">
+          <img src="{{ c.img }}" alt="" style="{{ c.imgStyle }}">
+          <span class="dd-icon">{{ c.icon }}</span>
+        </div>
+        <div class="dd-card-name">{{ c.name }}</div>
+        <div class="dd-card-meta"><span>{{ c.dateLabel }}</span><span style="{{ c.statusStyle }}">{{ c.status }}</span></div>
+      </button>
+    </sc-for>
   </div>
 </section>
 
@@ -368,6 +432,7 @@
 <script src="js/vendor/firebase-app.js"></script>
 <script src="js/vendor/firebase-auth.js"></script>
 <script src="js/vendor/firebase-firestore.js"></script>
+<script src="js/doodle.js"></script>
 <script src="js/app.js"></script>
 <script src="js/vendor/dc-runtime.js"></script>
 </body></html>

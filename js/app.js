@@ -10,6 +10,8 @@ class Component extends DCLogic {
     email: '', pw: '', draft: '', error: '',
     workOff: {}, workClicks: {}, archiveAll: false, toast: '',
     extra: [], nwTitle: '', nwTag: '', nwStack: '', nwYear: '', nwHref: '', nwDesc: '',
+    doodles: [], ddPreview: '', ddTitle: '', ddDate: '', ddEnd: '', ddDesc: '', ddEffect: 'snow',
+    ddImage: '', ddUrl: '', ddBusy: false, ddMsg: '',
   };
 
   initFirebase() {
@@ -67,7 +69,40 @@ class Component extends DCLogic {
         });
         this.setState({ extra });
       }, err => console.warn('works error', err));
+      this._db.collection('doodles').orderBy('createdAt', 'desc').onSnapshot(snap => {
+        const doodles = snap.docs.map(d => {
+          const v = d.data() || {};
+          return { id: d.id, title: v.title || '', date: v.date || '', end: v.end || '', effect: v.effect || 'none', image: v.image || '', desc: v.desc || '' };
+        });
+        this.setState({ doodles });
+      }, err => console.warn('doodles error', err));
     } catch (e) { console.warn('firebase init failed', e); }
+  }
+
+  _doodleView() {
+    const DD = window.DigDoodle;
+    if (!DD) return null;
+    const lang = this.state.lang;
+    const ref = DD.today();
+    const list = DD.calendar(this.state.doodles, ref, lang);
+    const live = DD.resolve(this.state.doodles, ref, lang);
+    const cur = (this.state.ddPreview && list.find(e => e.key === this.state.ddPreview)) || live;
+    return { DD, lang, ref, list, live, cur };
+  }
+
+  _syncDoodleStage() {
+    const host = this.doodleStageRef && this.doodleStageRef.current;
+    if (!host || !window.DigDoodle) return;
+    if (!this._ddStage || this._ddStage.host !== host) {
+      if (this._ddStage) this._ddStage.destroy();
+      this._ddStage = window.DigDoodle.createStage(host);
+    }
+    const v = this._doodleView();
+    if (v) this._ddStage.set(v.cur);
+  }
+
+  componentDidUpdate() {
+    this._syncDoodleStage();
   }
 
   _observeReveal() {
@@ -115,6 +150,7 @@ class Component extends DCLogic {
     this.stackRef = React.createRef();
     this.cursorRef = React.createRef();
     this.progressRef = React.createRef();
+    this.doodleStageRef = React.createRef();
 
     // fake progress → hide loader
     let pct = 0;
@@ -183,6 +219,7 @@ class Component extends DCLogic {
     window.removeEventListener('popstate', this._onHash);
 
     this._io?.disconnect();
+    if (this._ddStage) { this._ddStage.destroy(); this._ddStage = null; }
   }
 
   renderVals() {
@@ -224,6 +261,10 @@ class Component extends DCLogic {
         trustedTitle: '작지만 좋은 팀들과\n오래 일해왔습니다.',
         quote: '사랑은 언제나 눈물이 되며 돈만 쓰고 떠난다',
         footer: 'Designed & built with care.',
+        doodleTitle: '특별한 날엔\n그림이 바뀌고요.',
+        doodleHint: '구글 두들처럼 특별한 날마다 바뀌는 그림이고요. 그림을 누르면 뭐가 터지고요.',
+        doodleBack: '오늘로 돌아가기',
+        doodleTap: '눌러보시고요',
       },
       en: {
         heroKicker: 'Portfolio · 2022',
@@ -261,6 +302,10 @@ class Component extends DCLogic {
         trustedTitle: 'Small teams,\nlong relationships.',
         quote: 'Good interfaces disappear. The work is what stays.',
         footer: 'Designed & built with care.',
+        doodleTitle: 'On special days,\nthe picture changes.',
+        doodleHint: 'Like Google Doodles — a new drawing for every special day. Tap it and something pops.',
+        doodleBack: 'Back to today',
+        doodleTap: 'Tap it',
       }
     }[lang];
 
@@ -435,9 +480,128 @@ class Component extends DCLogic {
       { year: '2022', role: '엔트리 시작', desc: '여기가 진짜 처음이고요.' },
     ];
 
+    // ---- Doodle ----
+    const dv = this._doodleView();
+    const L = (ko, en) => (lang === 'ko' ? ko : en);
+    const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+    const ddRange = (e) => {
+      if (!dv || !e.start) return '';
+      const a = dv.DD.fmt(e.start), b = dv.DD.fmt(e.end);
+      return a === b ? a : a + ' – ' + b.slice(5);
+    };
+    let ddVals = { ddKicker: '', ddName: '', ddDesc: '', ddCount: '', ddChip: '', ddBackStyle: 'display:none;', ddNavDot: 'display:none;', doodleCards: [] };
+    if (dv) {
+      const { DD, ref, list, live, cur } = dv;
+      const previewing = cur.key !== live.key;
+      let count;
+      if (cur.key === 'default') {
+        const nx = DD.nextSpecial(ref, lang);
+        count = nx ? L(`다음 두들 · ${nx.name} D-${DD.diffDays(ref, nx.start)}`, `Next · ${nx.name} in ${DD.diffDays(ref, nx.start)}d`) : '';
+      } else {
+        const n = DD.diffDays(ref, cur.peak);
+        count = n > 0 ? L(`${cur.name}까지 D-${n}`, `${n} days to ${cur.name}`)
+          : n === 0 ? L('바로 오늘이고요.', "It's today.")
+          : L(`${-n}일 지났고요.`, `${-n} days ago.`);
+      }
+      ddVals = {
+        ddKicker: previewing ? L('미리보기', 'Preview') + ' · ' + ddRange(cur) : DD.fmt(ref) + ' · ' + L('오늘의 두들', "Today's doodle"),
+        ddName: cur.name,
+        ddDesc: cur.desc,
+        ddCount: count,
+        ddChip: cur.icon + '  ' + T.doodleTap,
+        ddBackStyle: previewing
+          ? 'margin-top:28px; padding:12px 22px; border-radius:100px; background:transparent; border:1px solid rgba(255,255,255,0.2); color:#ddd; font-family:inherit; font-size:12px; letter-spacing:0.08em; cursor:pointer;'
+          : 'display:none;',
+        ddNavDot: live.key !== 'default'
+          ? 'display:inline-block; width:6px; height:6px; margin-left:6px; border-radius:50%; background:#ff5a5f; vertical-align:middle; animation:glowPulse 2s infinite;'
+          : 'display:none;',
+        doodleCards: list.map(e => {
+          const st = e.status === 'today' ? L('오늘', 'TODAY') : e.status === 'future' ? 'D-' + e.dIn : L('지남', 'PAST');
+          return {
+            key: e.key,
+            name: e.name,
+            icon: e.image ? '' : e.icon,
+            dateLabel: ddRange(e),
+            status: st,
+            statusStyle: e.status === 'today'
+              ? 'padding:2px 8px; border-radius:100px; background:#f5f5f5; color:#0a0a0a;'
+              : e.status === 'past' ? 'color:#555;' : 'color:#bbb;',
+            bgStyle: 'background:' + (DD.THUMB[e.theme] || DD.THUMB.default) + ';',
+            img: e.image || BLANK,
+            imgStyle: e.image ? 'position:absolute; inset:0; width:100%; height:100%; object-fit:cover;' : 'display:none;',
+            cardStyle: e.key === cur.key ? 'border-color:rgba(255,255,255,0.6);' : '',
+            open: () => this.setState({ ddPreview: e.key === live.key ? '' : e.key }),
+          };
+        }),
+      };
+    }
+    const DDL = window.DigDoodle;
+    const ddInput = 'width:100%; padding:12px 14px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); color:#f5f5f5; font-family:inherit; font-size:13px; outline:none; color-scheme:dark;';
+
     return {
       t: T,
       heroWord1: heroWord,
+      ...ddVals,
+      doodleStageRef: this.doodleStageRef,
+      navDoodle: scrollToId('doodle'),
+      ddBack: () => this.setState({ ddPreview: '' }),
+
+      // admin — doodles
+      ddInput,
+      ddTitle: this.state.ddTitle, ddDate: this.state.ddDate, ddEnd: this.state.ddEnd,
+      ddDescVal: this.state.ddDesc, ddUrl: this.state.ddUrl,
+      onDdTitle: (e) => this.setState({ ddTitle: e.target.value }),
+      onDdDate: (e) => this.setState({ ddDate: e.target.value }),
+      onDdEnd: (e) => this.setState({ ddEnd: e.target.value }),
+      onDdDesc: (e) => this.setState({ ddDesc: e.target.value }),
+      onDdUrl: (e) => this.setState({ ddUrl: e.target.value, ddImage: '' }),
+      ddEffects: (DDL ? DDL.EFFECT_LIST : []).map(ef => ({
+        label: ef.ko,
+        pick: () => this.setState({ ddEffect: ef.id }),
+        style: ef.id === this.state.ddEffect
+          ? 'padding:7px 13px; border-radius:100px; background:#f5f5f5; color:#0a0a0a; border:1px solid #f5f5f5; font-family:inherit; font-size:12px; cursor:pointer;'
+          : 'padding:7px 13px; border-radius:100px; background:transparent; color:#aaa; border:1px solid rgba(255,255,255,0.15); font-family:inherit; font-size:12px; cursor:pointer;',
+      })),
+      onDdFile: (e) => {
+        const f = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!f || !DDL) return;
+        this.setState({ ddBusy: true, ddMsg: '사진 줄이는 중...' });
+        DDL.compressImage(f)
+          .then(url => this.setState({ ddImage: url, ddUrl: '', ddBusy: false, ddMsg: '사진 준비 완료 · ' + Math.round(url.length / 1024) + 'KB' }))
+          .catch(err => this.setState({ ddBusy: false, ddMsg: err.message }));
+      },
+      ddFileLabel: this.state.ddImage ? '사진 바꾸기' : '📷 사진 선택 (자동으로 줄여서 올라가요)',
+      ddPreviewSrc: this.state.ddImage || this.state.ddUrl || BLANK,
+      ddPreviewStyle: (this.state.ddImage || this.state.ddUrl)
+        ? 'width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:14px; border:1px solid rgba(255,255,255,0.1);'
+        : 'display:none;',
+      hasDdMsg: !!this.state.ddMsg,
+      ddMsg: this.state.ddMsg,
+      ddSaveLabel: this.state.ddBusy ? '잠시만요...' : '두들 올리기',
+      ddSave: () => {
+        if (this.state.ddBusy) return;
+        if (!this._db) { this.setState({ ddMsg: 'Firebase 연결 대기 중입니다.' }); return; }
+        const title = (this.state.ddTitle || '').trim();
+        const date = this.state.ddDate || (DDL ? DDL.ymd(DDL.today()) : '');
+        const end = this.state.ddEnd && this.state.ddEnd >= date ? this.state.ddEnd : '';
+        if (!title) { this.setState({ ddMsg: '두들 이름은 필수입니다.' }); return; }
+        this.setState({ ddBusy: true, ddMsg: '올리는 중...' });
+        this._db.collection('doodles').add({
+          title, date, end,
+          desc: (this.state.ddDesc || '').trim(),
+          effect: this.state.ddEffect || 'none',
+          image: this.state.ddImage || (this.state.ddUrl || '').trim(),
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        }).then(() => this.setState({ ddBusy: false, ddMsg: '두들 올렸고요.', ddTitle: '', ddDate: '', ddEnd: '', ddDesc: '', ddImage: '', ddUrl: '' }))
+          .catch(err => this.setState({ ddBusy: false, ddMsg: '두들 등록 실패: ' + err.message }));
+      },
+      doodleCount: String(this.state.doodles.length).padStart(2, '0'),
+      doodleAdmin: this.state.doodles.map(d => ({
+        title: d.title,
+        dateLabel: d.date + (d.end && d.end !== d.date ? ' ~ ' + d.end : '') + ' · ' + ((DDL && DDL.EFFECT_LIST.find(x => x.id === d.effect)) || { ko: d.effect }).ko + (d.image ? ' · 사진' : ''),
+        remove: () => { if (this._db) this._db.collection('doodles').doc(d.id).delete(); },
+      })),
       langLabel: lang === 'ko' ? 'EN' : 'KO',
       toggleLang: () => this.setLang(lang === 'ko' ? 'en' : 'ko'),
       setKo: () => this.setLang('ko'),
