@@ -10,8 +10,8 @@ class Component extends DCLogic {
     email: '', pw: '', draft: '', error: '',
     workOff: {}, workClicks: {}, archiveAll: false, toast: '',
     extra: [], nwTitle: '', nwTag: '', nwStack: '', nwYear: '', nwHref: '', nwDesc: '',
-    ddSel: 0, doodles: [], ddCfg: { title: '', hint: '', hidden: {} },
-    ddcTitle: '', ddcHint: '', dnName: '', dnDesc: '', dnImage: '', dnUrl: '', dnLink: '', dnEffect: 'none', dnBusy: false, dnMsg: '',
+    ddSel: 0, doodles: [],
+    content: { text: {}, lists: {} }, workEdits: {}, editOn: true,
   };
 
   initFirebase() {
@@ -63,6 +63,8 @@ class Component extends DCLogic {
             year: v.year || '',
             href: v.href || '#',
             desc: v.desc || '',
+            image: v.image || '',
+            key: v.key || '',
             download: /export=download/.test(v.href || ''),
             isExtra: true,
           };
@@ -76,27 +78,202 @@ class Component extends DCLogic {
         });
         this.setState({ doodles });
       }, err => console.warn('doodles error', err));
-      this._db.collection('doodleConfig').doc('main').onSnapshot(doc => {
+      this._db.collection('siteContent').doc('main').onSnapshot(doc => {
         const v = (doc && doc.exists && doc.data()) || {};
-        const ddCfg = { title: v.title || '', hint: v.hint || '', hidden: v.hidden || {} };
-        const patch = { ddCfg };
-        if (!this._ddcDirty) { patch.ddcTitle = ddCfg.title; patch.ddcHint = ddCfg.hint; }
-        this.setState(patch);
-      }, err => console.warn('doodleConfig error', err));
+        this.setState({ content: { text: v.text || {}, lists: v.lists || {} } });
+      }, err => console.warn('siteContent error', err));
+      this._db.collection('workEdits').onSnapshot(snap => {
+        const workEdits = {};
+        snap.docs.forEach(d => { workEdits[d.id] = d.data() || {}; });
+        this.setState({ workEdits });
+      }, err => console.warn('workEdits error', err));
     } catch (e) { console.warn('firebase init failed', e); }
   }
 
   _ddItems() {
-    const DD = window.DigDoodle;
-    if (!DD) return [];
-    const lang = this.state.lang;
-    const hidden = (this.state.ddCfg && this.state.ddCfg.hidden) || {};
-    const ups = (this.state.doodles || []).map(u => ({
-      key: 'u:' + u.id, theme: 'default', effect: u.effect || 'none', icon: '📷',
-      name: u.title || 'Doodle', desc: u.desc || '', image: u.image || '', link: u.link || '', uploaded: true,
+    return (this.state.doodles || []).map(u => ({
+      key: 'u:' + u.id, id: u.id, effect: u.effect || 'none',
+      name: u.title || '', desc: u.desc || '', image: u.image || '', link: u.link || '',
     }));
-    const base = DD.LIST.filter(d => !hidden[d.key]).map(d => ({ ...d, name: d.name[lang], desc: d.desc[lang], link: '' }));
-    return ups.concat(base);
+  }
+
+  /* ---------- 인라인 편집 ---------- */
+  _editing() {
+    return !!(this.state.authed && this.state.editOn && !this.state.isAdmin);
+  }
+
+  _fv() { return firebase.firestore.FieldValue; }
+
+  _needDb() {
+    if (!this._db) throw new Error('Firebase 연결 대기 중입니다.');
+    return this._db;
+  }
+
+  _saveText(key, val) {
+    const k = this.state.lang + '.' + key;
+    const v = val == null ? this._fv().delete() : String(val);
+    return this._needDb().collection('siteContent').doc('main').set({ text: { [k]: v } }, { merge: true });
+  }
+
+  _saveList(name, arr) {
+    return this._needDb().collection('siteContent').doc('main').set({ lists: { [name]: arr } }, { merge: true });
+  }
+
+  _openEdit(el) {
+    const E = window.DigEditor;
+    if (!E) return;
+    const d = el.dataset;
+    const R = this._raw || {};
+    if (d.edit) {
+      const key = d.edit;
+      const raw = R.text ? R.text(key) : '';
+      const long = key.startsWith('t.') && (raw.length > 24 || raw.includes('\n'));
+      E.open({
+        title: '글자 수정',
+        fields: [{ name: 'v', type: long ? 'textarea' : 'text', value: raw }],
+        onSave: (v) => this._saveText(key, v.v),
+        onReset: () => this._saveText(key, null),
+      });
+    } else if (d.editLink) {
+      const name = d.editLink;
+      E.open({
+        title: '링크 수정',
+        fields: [
+          { name: 'label', label: '보이는 글자', value: R.text('cx.' + name) },
+          { name: 'href', label: '링크 주소', value: R.text('cx.' + name + 'Href') },
+        ],
+        onSave: (v) => Promise.all([this._saveText('cx.' + name, v.label), this._saveText('cx.' + name + 'Href', v.href)]),
+        onReset: () => Promise.all([this._saveText('cx.' + name, null), this._saveText('cx.' + name + 'Href', null)]),
+      });
+    } else if (d.editWork) {
+      this._openWork(d.editWork);
+    } else if (d.editDoodle) {
+      this._openDoodle(d.editDoodle);
+    } else if (d.editList) {
+      const [name, idx] = d.editList.split(':');
+      this._openListItem(name, Number(idx));
+    }
+  }
+
+  _workFields(w) {
+    return [
+      { name: 'title', label: '제목', value: w.title || '', required: true },
+      { name: 'tag', label: '태그 (예: 3D · Multi)', value: w.tag || '' },
+      { name: 'stack', label: '스택', value: w.stack || '' },
+      { name: 'year', label: '연도', value: w.year || '' },
+      { name: 'href', label: '링크', value: w.href && w.href !== '#' ? w.href : '', required: true },
+      { name: 'desc', label: '설명', type: 'textarea', value: w.desc || '' },
+      { name: 'image', label: '카드 사진 (선택)', type: 'image', value: w.image || '' },
+    ];
+  }
+
+  _openWork(editId) {
+    const E = window.DigEditor;
+    const list = (this._raw && this._raw.works) || [];
+    if (editId === 'new') {
+      E.open({
+        title: '새 카드 추가',
+        fields: this._workFields({ year: String(new Date().getFullYear()) }),
+        saveLabel: '카드 추가',
+        onSave: (v) => this._needDb().collection('works').add({
+          title: v.title.trim(), tag: v.tag.trim() || 'Project', stack: v.stack.trim(), year: v.year.trim(),
+          href: v.href.trim(), desc: v.desc.trim(), image: v.image || '',
+          key: v.title.trim().toLowerCase().replace(/[^a-z0-9\uac00-\ud7a3]+/g, '-') + '-' + Date.now().toString(36),
+          createdAt: this._fv().serverTimestamp(),
+        }),
+      });
+      return;
+    }
+    const w = list.find(x => x.editId === editId);
+    if (!w) return;
+    const clean = (v) => ({ title: v.title.trim(), tag: v.tag.trim(), stack: v.stack.trim(), year: v.year.trim(), href: v.href.trim(), desc: v.desc.trim(), image: v.image || '' });
+    if (editId.startsWith('base:')) {
+      const ref = () => this._needDb().collection('workEdits').doc('base-' + editId.slice(5));
+      E.open({
+        title: '카드 수정',
+        fields: this._workFields(w),
+        onSave: (v) => ref().set(clean(v), { merge: true }),
+        onReset: () => ref().delete(),
+        deleteLabel: '카드 삭제',
+        onDelete: () => ref().set({ hidden: true }, { merge: true }),
+      });
+    } else {
+      const id = editId.slice(6);
+      const ref = () => this._needDb().collection('works').doc(id);
+      E.open({
+        title: '카드 수정',
+        fields: this._workFields(w),
+        onSave: (v) => ref().set({ ...clean(v), key: w.clickKey }, { merge: true }),
+        deleteLabel: '카드 삭제',
+        onDelete: () => ref().delete(),
+      });
+    }
+  }
+
+  _doodleFields(d) {
+    const DD = window.DigDoodle;
+    return [
+      { name: 'title', label: '이름', value: d.name || '', required: true },
+      { name: 'desc', label: '설명', type: 'textarea', value: d.desc || '' },
+      { name: 'image', label: '사진', type: 'image', value: d.image || '', required: true },
+      { name: 'link', label: '링크 (선택 · 아래에 "링크 열기" 버튼)', value: d.link || '' },
+      { name: 'effect', label: '애니메이션 효과', type: 'chips', value: d.effect || 'none', options: (DD ? DD.EFFECT_LIST : []).map(e => ({ id: e.id, label: e.ko })) },
+    ];
+  }
+
+  _openDoodle(id) {
+    const E = window.DigEditor;
+    const pack = (v) => ({ title: v.title.trim(), desc: v.desc.trim(), image: v.image || '', link: v.link.trim(), effect: v.effect || 'none' });
+    if (id === 'new') {
+      E.open({
+        title: '새 두들 추가',
+        fields: this._doodleFields({}),
+        saveLabel: '두들 추가',
+        onSave: (v) => this._needDb().collection('doodles').add({ ...pack(v), createdAt: this._fv().serverTimestamp() })
+          .then(() => this.setState({ ddSel: 0 })),
+      });
+      return;
+    }
+    const d = this._ddItems().find(x => x.id === id);
+    if (!d) return;
+    const ref = () => this._needDb().collection('doodles').doc(id);
+    E.open({
+      title: '두들 수정',
+      fields: this._doodleFields(d),
+      onSave: (v) => ref().set(pack(v), { merge: true }),
+      deleteLabel: '두들 삭제',
+      onDelete: () => ref().delete(),
+    });
+  }
+
+  _openListItem(name, idx) {
+    const E = window.DigEditor;
+    const cur = ((this._raw && this._raw.lists && this._raw.lists[name]) || []).map(x => ({ ...x }));
+    const isNew = idx < 0;
+    const item = isNew ? {} : (cur[idx] || {});
+    const fields = name === 'timeline'
+      ? [
+        { name: 'year', label: '연도', value: item.year || '' },
+        { name: 'role', label: '제목', value: item.role || '', required: true },
+        { name: 'desc', label: '설명', type: 'textarea', value: item.desc || '' },
+      ]
+      : [
+        { name: 'label', label: '분류 이름', value: item.label || '', required: true },
+        { name: 'list', label: '항목 (쉼표로 구분)', type: 'textarea', value: (item.list || []).join(', ') },
+      ];
+    const toItem = (v) => name === 'timeline'
+      ? { year: v.year.trim(), role: v.role.trim(), desc: v.desc.trim() }
+      : { label: v.label.trim(), list: v.list.split(',').map(x => x.trim()).filter(Boolean) };
+    E.open({
+      title: isNew ? '항목 추가' : '항목 수정',
+      fields,
+      saveLabel: isNew ? '추가' : '저장',
+      onSave: (v) => {
+        if (isNew) cur.push(toItem(v)); else cur[idx] = toItem(v);
+        return this._saveList(name, cur);
+      },
+      onDelete: isNew ? null : () => { cur.splice(idx, 1); return this._saveList(name, cur); },
+    });
   }
 
   _ddIndex(items) {
@@ -136,6 +313,7 @@ class Component extends DCLogic {
 
   componentDidUpdate() {
     this._syncDoodleStage();
+    if (window.DigEditor) window.DigEditor.setEditing(this._editing());
   }
 
   _observeReveal() {
@@ -201,6 +379,17 @@ class Component extends DCLogic {
 
     this.initFirebase();
     this.syncRoute();
+    try { if (localStorage.getItem('digEditOff') === '1') this.setState({ editOn: false }); } catch (e) { /* ignore */ }
+    // 편집 모드: 표시된 요소를 누르면 수정 팝업
+    this._onEditClick = (e) => {
+      if (!this._editing()) return;
+      const t = e.target && e.target.closest && e.target.closest('[data-edit],[data-edit-work],[data-edit-doodle],[data-edit-list],[data-edit-link]');
+      if (!t || t.closest('.dge-ov')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      this._openEdit(t);
+    };
+    document.addEventListener('click', this._onEditClick, true);
     this._onHash = () => this.syncRoute();
     window.addEventListener('hashchange', this._onHash);
     window.addEventListener('popstate', this._onHash);
@@ -251,6 +440,7 @@ class Component extends DCLogic {
     document.body.removeEventListener('scroll', this._onScroll);
     window.removeEventListener('hashchange', this._onHash);
     window.removeEventListener('popstate', this._onHash);
+    document.removeEventListener('click', this._onEditClick, true);
 
     this._io?.disconnect();
     if (this._ddStage) { this._ddStage.destroy(); this._ddStage = null; }
@@ -295,8 +485,8 @@ class Component extends DCLogic {
         trustedTitle: '작지만 좋은 팀들과\n오래 일해왔습니다.',
         quote: '사랑은 언제나 눈물이 되며 돈만 쓰고 떠난다',
         footer: 'Designed & built with care.',
-        doodleTitle: '넘겨보시고요.',
-        doodleHint: '그림을 누르면 뭐가 터지고요.',
+        doodleTitle: '',
+        doodleHint: '',
         doodleLink: '링크 열기',
       },
       en: {
@@ -335,26 +525,64 @@ class Component extends DCLogic {
         trustedTitle: 'Small teams,\nlong relationships.',
         quote: 'Good interfaces disappear. The work is what stays.',
         footer: 'Designed & built with care.',
-        doodleTitle: 'Flip through.',
-        doodleHint: 'Tap the picture — something pops.',
+        doodleTitle: '',
+        doodleHint: '',
         doodleLink: 'Open link',
       }
     }[lang];
 
-    const heroWord = lang === 'ko' ? 'dig' : 'dig';
+    // ---- 인라인 편집 덮어쓰기 ----
+    const editing = this._editing();
+    const ovText = (this.state.content && this.state.content.text) || {};
+    const ovOf = (key, def) => {
+      const v = ovText[lang + '.' + key];
+      return v == null ? def : v;
+    };
+    const CX_DEF = {
+      navLogo: 'dig', navWork: 'Work', navArchive: 'Archive', navDoodle: 'Doodle', navAbout: 'About',
+      navStack: 'Stack', navJourney: 'Journey', navContact: 'Contact', heroWord: 'dig',
+      aboutEyebrow: '01 — About', stat1Num: '4', stat1Unit: 'y', stat2Num: '32', stat3Num: '∞', stat4Num: '08',
+      workEyebrow: '02 — Selected Work', archiveEyebrow: 'Archive', doodleEyebrow: 'Doodle',
+      stackEyebrow: '04 — Toolkit', timelineEyebrow: '05 — Journey', contactEyebrow: '06 — Contact',
+      email: 'rladnwns54@gmail.com', emailHref: 'mailto:rladnwns54@gmail.com',
+      github: 'rladnwns41-ship-it', githubHref: 'https://github.com/rladnwns41-ship-it',
+      quoteSign: 'dig · 2026', footerCopy: '© 2026 DIG — ',
+    };
+    const T0 = { ...T };
+    const cx = {};
+    Object.keys(CX_DEF).forEach(k => { cx[k] = ovOf('cx.' + k, CX_DEF[k]); });
+    Object.keys(T).forEach(k => { T[k] = ovOf('t.' + k, T[k]); });
+    const EMPTY = '＋ 눌러서 입력';
+    if (editing) {
+      Object.keys(T).forEach(k => { if (!T[k]) T[k] = EMPTY; });
+      Object.keys(cx).forEach(k => { if (!cx[k]) cx[k] = EMPTY; });
+    }
 
-    const workTitles = [
+    const heroWord = cx.heroWord;
+
+    const baseWorks = [
       { title: '메챠 카멜레온', tag: '3D · Multi', stack: 'Web · 3D · Multiplayer', year: '2026', href: 'https://meccha-chameleon-km4t.onrender.com', desc: '웹에서 돌아가게 작게 만들어봤고요. 3D고요 멀티고요.' },
       { title: 'PR51', tag: 'Pixel RPG', stack: '2D · Multi', year: '2026', href: 'https://pr51.onrender.com', desc: '픽셀 2D RPG고요 멀티고요 아기자기하고요.' },
       { title: 'DOTVERSE', tag: 'Block · Database', stack: 'Visual Blocks · Realtime DB', year: '2026', href: 'https://dotevers.onrender.com/', desc: '블록 코딩으로 작품을 만들고 실시간 데이터베이스까지 다루는 제작 플랫폼이고요.' },
       { title: 'Coop', tag: 'Messenger · Download', stack: 'Desktop · 1:1 Realtime', year: '2026', href: 'https://drive.usercontent.google.com/download?id=19MTgeIjDL3cLoIMRGYAb-zxCvBJIpFPW&export=download&confirm=t', download: true, desc: '단 한 사람과만 대화하며 같이 나무를 키우는 메신저고요. 누르면 바로 다운로드되고요.' },
       { title: 'SecLite', tag: 'Security · Download', stack: 'Hardened · Isolated Browser', year: '2026', href: 'https://drive.google.com/drive/folders/1HbKlQEwGvwStandZxj3cuKdcSgR79qDY', desc: '격리랑 하드닝으로 보안 개쩌는 브라우저고요. 눌러서 받으시고요.' },
-    ].concat(this.state.extra || []);
+    ];
 
     const workKey = (s) => String(s).toLowerCase().trim().replace(/[^a-z0-9\uac00-\ud7a3]+/g, '-').replace(/^-+|-+$/g, '');
     const workOff = this.state.workOff || {};
     const workClicks = this.state.workClicks || {};
-    const clicksOf = (title) => workClicks[workKey(title)] || 0;
+    const workEdits = this.state.workEdits || {};
+    const workTitles = baseWorks.map((w, i) => {
+      const e = workEdits['base-' + i] || {};
+      const m = { ...w, editId: 'base:' + i, clickKey: workKey(w.title), hidden: !!e.hidden, image: '' };
+      ['title', 'tag', 'stack', 'year', 'href', 'desc', 'image'].forEach(f => { if (e[f] != null && e[f] !== '') m[f] = e[f]; });
+      if (e.image === '') m.image = '';
+      m.download = /export=download/.test(m.href || '');
+      return m;
+    }).filter(w => !w.hidden).concat((this.state.extra || []).map(w => ({
+      ...w, editId: 'extra:' + w.id, clickKey: w.key || workKey(w.title),
+    })));
+    const clicksOf = (w) => workClicks[w.clickKey] || 0;
     const showToast = (msg) => {
       this.setState({ toast: msg });
       clearTimeout(this._toastTimer);
@@ -389,13 +617,15 @@ class Component extends DCLogic {
       const ry = expanded ? fanRY : 0;
 
       const z = expanded ? i : (n - Math.abs(rel));
-      const wk = workKey(w.title);
+      const wk = w.clickKey;
       const off = !!workOff[wk];
       const hits = workClicks[wk] || 0;
 
       return {
         ...w,
         num: 'NO. ' + String(i + 1).padStart(2, '0'),
+        img: w.image || 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
+        imgStyle: w.image ? 'position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:20px; opacity:0.55;' : 'display:none;',
         badgeStyle: off
           ? 'position:absolute; inset:0; border-radius:20px; background:rgba(8,8,9,0.72); backdrop-filter:blur(2px); display:flex; align-items:center; justify-content:center; text-align:center; padding:20px; font-size:12px; letter-spacing:0.12em; color:#d8d8d8; line-height:1.6;'
           : 'display:none;',
@@ -424,7 +654,7 @@ class Component extends DCLogic {
 
     const archiveSorted = workTitles
       .map((w, i) => ({ w, i }))
-      .sort((a, b) => (clicksOf(b.w.title) - clicksOf(a.w.title)) || (a.i - b.i))
+      .sort((a, b) => (clicksOf(b.w) - clicksOf(a.w)) || (a.i - b.i))
       .map(x => x.w);
     const archiveShown = this.state.archiveAll ? archiveSorted : archiveSorted.slice(0, 3);
 
@@ -482,7 +712,7 @@ class Component extends DCLogic {
     const logosDsi = logos.map(l => ({ ...l, dsi: { __html: l.svg } }));
     const logoLoop = [...logosDsi, ...logosDsi];
 
-    const stackCats = [
+    const stackCatsDef = [
       { label: 'Frontend', count: '05', list: ['React', 'Next.js', 'Remix', 'Svelte', 'Astro'] },
       { label: 'Backend', count: '05', list: ['Node', 'Go', 'Elixir', 'Rust', 'Python'] },
       { label: 'Data', count: '04', list: ['Postgres', 'Redis', 'Kafka', 'ClickHouse'] },
@@ -504,7 +734,7 @@ class Component extends DCLogic {
 
     const trustedLogos = ['Ledger.io', 'Orbit', 'Studio Rho', 'Northshore', 'Paperlane', 'Kite', 'Halo', 'Ivy'];
 
-    const timeline = [
+    const timelineDef = [
       { year: '2026', role: '데이터베이스', desc: '데이터를 저장하고 꺼내는 법을 배우는 중이고요.' },
       { year: '2025', role: 'HTML · Python', desc: '진짜 코드를 만지기 시작한 해고요.' },
       { year: '2024', role: '구글 사이트', desc: '드래그로 뭐든 만들 수 있다는 걸 알게 됐고요.' },
@@ -512,31 +742,63 @@ class Component extends DCLogic {
       { year: '2022', role: '엔트리 시작', desc: '여기가 진짜 처음이고요.' },
     ];
 
-    // ---- Doodle (coverflow) ----
-    const DDL = window.DigDoodle;
+    // 편집 가능한 목록 (저장된 게 있으면 그걸 사용)
+    const lists = (this.state.content && this.state.content.lists) || {};
+    const timelineSrc = Array.isArray(lists.timeline) ? lists.timeline : timelineDef;
+    const stackSrc = Array.isArray(lists.stackCats) ? lists.stackCats : stackCatsDef.map(c => ({ label: c.label, list: c.list }));
+    const timeline = timelineSrc.map((e, i) => ({ ...e, i }));
+    const stackCats = stackSrc.map((c, i) => ({ ...c, i, list: c.list || [], count: String((c.list || []).length).padStart(2, '0') }));
+
+    // 편집기에서 쓰는 원본 값
+    this._raw = {
+      text: (key) => {
+        const [kind, k] = [key.slice(0, key.indexOf('.')), key.slice(key.indexOf('.') + 1)];
+        if (kind === 't') return ovOf('t.' + k, T0[k] || '');
+        return ovOf('cx.' + k, CX_DEF[k] || '');
+      },
+      works: workTitles,
+      lists: { timeline: timelineSrc, stackCats: stackSrc },
+    };
+
+    // ---- Doodle (coverflow) — 올린 두들만 ----
     const ddItems = this._ddItems();
     const ddI = this._ddIndex(ddItems);
     const ddCur = ddItems[ddI];
-    const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-    const ddCfg = this.state.ddCfg || {};
-    const ddHintText = ddCfg.hint || T.doodleHint;
-    const ddBtn = (on) => on
-      ? 'padding:7px 13px; border-radius:100px; background:#f5f5f5; color:#0a0a0a; border:1px solid #f5f5f5; font-family:inherit; font-size:12px; cursor:pointer;'
-      : 'padding:7px 13px; border-radius:100px; background:transparent; color:#aaa; border:1px solid rgba(255,255,255,0.15); font-family:inherit; font-size:12px; cursor:pointer;';
-    const ddInput = 'width:100%; padding:12px 14px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); color:#f5f5f5; font-family:inherit; font-size:13px; outline:none;';
+    const ddShow = ddItems.length > 0 || editing;
 
     return {
       t: T,
       heroWord1: heroWord,
+      cx,
+      editing,
+      editBarStyle: this.state.authed && !this.state.isAdmin ? '' : 'display:none;',
+      editToggleLabel: editing ? '✎ 편집 중 — 끄기' : '✎ 편집 켜기',
+      editHint: editing ? '노란 점선을 누르면 수정돼요' : '지금은 방문자 화면이에요',
+      toggleEdit: () => {
+        const on = !this.state.editOn;
+        try { localStorage.setItem('digEditOff', on ? '0' : '1'); } catch (e) { /* ignore */ }
+        this.setState({ editOn: on });
+      },
+      editLogout: () => { if (this._auth) this._auth.signOut(); },
+      addStyle: editing ? '' : 'display:none;',
+      addWork2: () => this._openWork('new'),
+      addDoodle: () => this._openDoodle('new'),
+      addTimeline: () => this._openListItem('timeline', -1),
+      addStackCat: () => this._openListItem('stackCats', -1),
+
       doodleStageRef: this.doodleStageRef,
       doodleFlowRef: this.doodleFlowRef,
       navDoodle: scrollToId('doodle'),
-      ddTitleText: ddCfg.title || T.doodleTitle,
-      ddHintText,
-      ddHintStyle: ddHintText ? '' : 'display:none;',
+      ddSectionStyle: ddShow ? '' : 'display:none;',
+      ddNavStyle: ddShow ? '' : 'display:none;',
+      ddTitleStyle: T.doodleTitle ? '' : 'display:none;',
+      ddHintStyle: T.doodleHint ? '' : 'display:none;',
+      ddFlowStyle: ddItems.length ? '' : 'display:none;',
+      ddEmptyStyle: ddItems.length ? 'display:none;' : '',
+      ddEditId: ddCur ? ddCur.id : '',
       ddName: ddCur ? ddCur.name : '',
       ddDesc: ddCur ? ddCur.desc : '',
-      ddCount: String(ddI + 1).padStart(2, '0') + ' / ' + String(ddItems.length).padStart(2, '0'),
+      ddCount: ddItems.length ? String(ddI + 1).padStart(2, '0') + ' / ' + String(ddItems.length).padStart(2, '0') : '',
       ddLink: ddCur && ddCur.link ? ddCur.link : '#',
       ddLinkLabel: T.doodleLink + ' ↗',
       ddLinkStyle: ddCur && ddCur.link ? '' : 'display:none;',
@@ -545,7 +807,7 @@ class Component extends DCLogic {
       ddCards: ddItems.map((d, i) => {
         const rel = i - ddI, a = Math.abs(rel), r = Math.max(-2, Math.min(2, rel));
         return {
-          img: d.image || (DDL ? DDL.snapshot(d, 760, 428) : BLANK),
+          img: d.image || 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
           pick: () => { if (rel !== 0) this.setState({ ddSel: i }); },
           style: `transform:translate(-50%,-50%) translateX(${rel * 58}%) rotateY(${r * -30}deg) scale(${Math.max(0.55, 1 - a * 0.16)}); z-index:${20 - a}; opacity:${a > 2 ? 0 : 1 - a * 0.3}; pointer-events:${a > 2 || a === 0 ? 'none' : 'auto'};`,
         };
@@ -555,79 +817,6 @@ class Component extends DCLogic {
         style: i === ddI
           ? 'width:26px; height:6px; border-radius:9px; background:#f5f5f5; border:none; padding:0; cursor:pointer; transition:width .4s;'
           : 'width:6px; height:6px; border-radius:9px; background:rgba(255,255,255,0.22); border:none; padding:0; cursor:pointer; transition:width .4s;',
-      })),
-
-      // admin — doodles
-      ddInput,
-      ddcTitle: this.state.ddcTitle, ddcHint: this.state.ddcHint,
-      onDdcTitle: (e) => { this._ddcDirty = true; this.setState({ ddcTitle: e.target.value }); },
-      onDdcHint: (e) => { this._ddcDirty = true; this.setState({ ddcHint: e.target.value }); },
-      ddcSave: () => {
-        if (!this._db) { this.setState({ dnMsg: 'Firebase 연결 대기 중입니다.' }); return; }
-        this._db.collection('doodleConfig').doc('main').set({
-          title: (this.state.ddcTitle || '').trim(), hint: (this.state.ddcHint || '').trim(),
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-        }, { merge: true }).then(() => { this._ddcDirty = false; this.setState({ dnMsg: '인트로 저장했고요.' }); })
-          .catch(err => this.setState({ dnMsg: '인트로 저장 실패: ' + err.message }));
-      },
-      ddBuiltins: (DDL ? DDL.LIST : []).map(d => {
-        const off = !!((ddCfg.hidden || {})[d.key]);
-        return {
-          label: d.icon + ' ' + d.name.ko,
-          style: ddBtn(!off),
-          toggle: () => {
-            if (!this._db) { this.setState({ dnMsg: 'Firebase 연결 대기 중입니다.' }); return; }
-            this._db.collection('doodleConfig').doc('main').set({ hidden: { [d.key]: !off } }, { merge: true })
-              .catch(err => this.setState({ dnMsg: '변경 실패: ' + err.message }));
-          },
-        };
-      }),
-      dnName: this.state.dnName, dnDesc: this.state.dnDesc, dnUrl: this.state.dnUrl, dnLink: this.state.dnLink,
-      onDnName: (e) => this.setState({ dnName: e.target.value }),
-      onDnDesc: (e) => this.setState({ dnDesc: e.target.value }),
-      onDnUrl: (e) => this.setState({ dnUrl: e.target.value, dnImage: '' }),
-      onDnLink: (e) => this.setState({ dnLink: e.target.value }),
-      dnEffects: (DDL ? DDL.EFFECT_LIST : []).map(ef => ({
-        label: ef.ko, style: ddBtn(ef.id === this.state.dnEffect), pick: () => this.setState({ dnEffect: ef.id }),
-      })),
-      onDnFile: (e) => {
-        const f = e.target.files && e.target.files[0];
-        e.target.value = '';
-        if (!f || !DDL) return;
-        this.setState({ dnBusy: true, dnMsg: '사진 줄이는 중...' });
-        DDL.compressImage(f)
-          .then(url => this.setState({ dnImage: url, dnUrl: '', dnBusy: false, dnMsg: '사진 준비 완료 · ' + Math.round(url.length / 1024) + 'KB' }))
-          .catch(err => this.setState({ dnBusy: false, dnMsg: err.message }));
-      },
-      dnFileLabel: this.state.dnImage ? '사진 바꾸기' : '📷 사진 선택 (자동으로 줄여서 올라가요)',
-      dnPreviewSrc: this.state.dnImage || this.state.dnUrl || BLANK,
-      dnPreviewStyle: (this.state.dnImage || this.state.dnUrl)
-        ? 'width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:14px; border:1px solid rgba(255,255,255,0.1);'
-        : 'display:none;',
-      hasDnMsg: !!this.state.dnMsg,
-      dnMsg: this.state.dnMsg,
-      dnSaveLabel: this.state.dnBusy ? '잠시만요...' : '두들 올리기',
-      dnSave: () => {
-        if (this.state.dnBusy) return;
-        if (!this._db) { this.setState({ dnMsg: 'Firebase 연결 대기 중입니다.' }); return; }
-        const title = (this.state.dnName || '').trim();
-        if (!title) { this.setState({ dnMsg: '두들 이름은 필수입니다.' }); return; }
-        this.setState({ dnBusy: true, dnMsg: '올리는 중...' });
-        this._db.collection('doodles').add({
-          title,
-          desc: (this.state.dnDesc || '').trim(),
-          image: this.state.dnImage || (this.state.dnUrl || '').trim(),
-          link: (this.state.dnLink || '').trim(),
-          effect: this.state.dnEffect || 'none',
-          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        }).then(() => this.setState({ dnBusy: false, dnMsg: '두들 올렸고요.', dnName: '', dnDesc: '', dnImage: '', dnUrl: '', dnLink: '', dnEffect: 'none', ddSel: 0 }))
-          .catch(err => this.setState({ dnBusy: false, dnMsg: '두들 등록 실패: ' + err.message }));
-      },
-      doodleCount: String((this.state.doodles || []).length).padStart(2, '0'),
-      doodleAdmin: (this.state.doodles || []).map(d => ({
-        title: d.title,
-        meta: (d.image ? '사진' : '사진 없음') + (d.link ? ' · 링크' : '') + ' · ' + (((DDL && DDL.EFFECT_LIST.find(x => x.id === d.effect)) || { ko: d.effect }).ko),
-        remove: () => { if (this._db) this._db.collection('doodles').doc(d.id).delete(); },
       })),
       langLabel: lang === 'ko' ? 'EN' : 'KO',
       toggleLang: () => this.setLang(lang === 'ko' ? 'en' : 'ko'),
@@ -655,9 +844,9 @@ class Component extends DCLogic {
       archive: archiveShown.map((w, i) => ({
         ...w,
         num: String(i + 1).padStart(2, '0') + ' / ' + String(workTitles.length).padStart(2, '0'),
-        clickLabel: clicksOf(w.title) + ' clicks',
+        clickLabel: clicksOf(w) + ' clicks',
         hit: (e) => {
-          const k = workKey(w.title);
+          const k = w.clickKey;
           if (workOff[k]) {
             if (e && e.preventDefault) e.preventDefault();
             showToast(w.title + ' \u2014 \uc9c0\uae08\uc740 \ube44\ud65c\uc131\ud654\ub418\uc5b4 \uc788\uc2b5\ub2c8\ub2e4');
@@ -732,7 +921,7 @@ class Component extends DCLogic {
       },
 
       workAdmin: workTitles.map((w) => {
-        const k = workKey(w.title);
+        const k = w.clickKey;
         const off = !!workOff[k];
         return {
           title: w.title,

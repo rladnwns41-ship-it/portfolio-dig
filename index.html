@@ -104,42 +104,8 @@
           <button sc-camel-on-click="{{ addWork }}" style-hover="opacity:0.85;" class="p48" data-layout="padding:14px; border-radius:14px; background:#f5f5f5; color:#0a0a0a; border:none; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:opacity .3s;">작품 추가</button>
 
           <div class="p39"></div>
-          <div class="p40">두들 탭 인트로</div>
-          <input value="{{ ddcTitle }}" sc-camel-on-input="{{ onDdcTitle }}" placeholder="제목 (비우면 기본: 넘겨보시고요.)" style="{{ ddInput }}">
-          <input value="{{ ddcHint }}" sc-camel-on-input="{{ onDdcHint }}" placeholder="설명 (비우면 기본 문구)" style="{{ ddInput }}">
-          <button sc-camel-on-click="{{ ddcSave }}" style-hover="opacity:0.85;" class="p48">인트로 저장</button>
-
-          <div class="p40">기본 두들 표시 (흰색 = 보임)</div>
-          <div class="dda-chips">
-            <sc-for list="{{ ddBuiltins }}" as="bi" hint-placeholder-count="10">
-              <button sc-camel-on-click="{{ bi.toggle }}" style="{{ bi.style }}">{{ bi.label }}</button>
-            </sc-for>
-          </div>
-
-          <div class="p40">새 두들 올리기</div>
-          <input value="{{ dnName }}" sc-camel-on-input="{{ onDnName }}" placeholder="두들 이름 *" style="{{ ddInput }}">
-          <input value="{{ dnDesc }}" sc-camel-on-input="{{ onDnDesc }}" placeholder="한 줄 설명" style="{{ ddInput }}">
-          <label class="dda-file"><input type="file" accept="image/*" sc-camel-on-change="{{ onDnFile }}">{{ dnFileLabel }}</label>
-          <input value="{{ dnUrl }}" sc-camel-on-input="{{ onDnUrl }}" placeholder="또는 이미지 주소 (https://...)" style="{{ ddInput }}">
-          <input value="{{ dnLink }}" sc-camel-on-input="{{ onDnLink }}" placeholder="링크 (선택 · 두들 아래 '링크 열기' 버튼)" style="{{ ddInput }}">
-          <div class="dda-label">애니메이션 효과</div>
-          <div class="dda-chips">
-            <sc-for list="{{ dnEffects }}" as="ef" hint-placeholder-count="6">
-              <button sc-camel-on-click="{{ ef.pick }}" style="{{ ef.style }}">{{ ef.label }}</button>
-            </sc-for>
-          </div>
-          <img src="{{ dnPreviewSrc }}" alt="" style="{{ dnPreviewStyle }}">
-          <sc-if value="{{ hasDnMsg }}" hint-placeholder-val="{{ false }}">
-            <div class="dda-msg">{{ dnMsg }}</div>
-          </sc-if>
-          <button sc-camel-on-click="{{ dnSave }}" style-hover="opacity:0.85;" class="p48">{{ dnSaveLabel }}</button>
-          <div class="p29">올린 두들 · {{ doodleCount }}</div>
-          <sc-for list="{{ doodleAdmin }}" as="dd" hint-placeholder-count="1">
-            <div class="p37">
-              <div class="p38">{{ dd.title }}<span class="dda-meta">{{ dd.meta }}</span></div>
-              <button sc-camel-on-click="{{ dd.remove }}" style-hover="background:#ff5050; border-color:#ff5050; color:#fff;" class="p34">삭제</button>
-            </div>
-          </sc-for>
+          <div class="edit-admin-note">로그인됐으면 <b>닫기</b>를 누르고 사이트로 가세요. 글자·사진·링크를 누르면 바로 수정되고, ＋ 버튼으로 카드·두들을 추가할 수 있어요.</div>
+          <button sc-camel-on-click="{{ closeAdmin }}" style-hover="opacity:0.85;" class="p48">사이트에서 편집하기 →</button>
 
           <button sc-camel-on-click="{{ doLogout }}" style-hover="color:#f5f5f5;" class="p49" data-layout="margin-top:8px; padding:12px; border-radius:14px; background:transparent; border:1px solid rgba(255,255,255,0.12); color:#888; font-family:inherit; font-size:13px; cursor:pointer;">로그아웃</button>
         </div>
@@ -157,15 +123,15 @@
 
 
 <nav class="p53" data-layout="position:sticky; top:20px; margin:20px; z-index:100; padding:20px 40px; border-radius:20px; display:flex; justify-content:space-between; align-items:center; backdrop-filter:blur(20px); background:rgba(10,10,10,0.6); border-bottom:1px solid rgba(255,255,255,0.06);">
-  <a href="#top" class="p54">dig<span class="p55">.</span></a>
+  <a href="#top" class="p54"><span data-edit="cx.navLogo">{{ cx.navLogo }}</span><span class="p55">.</span></a>
   <div class="p56">
-    <a href="#work" sc-camel-on-click="{{ navWork }}" class="p57">Work</a>
-    <a href="#archive" sc-camel-on-click="{{ navArchive }}" class="p58">Archive</a>
-    <a href="#doodle" sc-camel-on-click="{{ navDoodle }}" class="p58">Doodle</a>
-    <a href="#about" sc-camel-on-click="{{ navAbout }}" class="p59">About</a>
-    <a href="#stack" sc-camel-on-click="{{ navStack }}" class="p60">Stack</a>
-    <a href="#timeline" sc-camel-on-click="{{ navTimeline }}" class="p61">Journey</a>
-    <a href="#contact" sc-camel-on-click="{{ navContact }}" class="p62">Contact</a>
+    <a href="#work" sc-camel-on-click="{{ navWork }}" class="p57" data-edit="cx.navWork">{{ cx.navWork }}</a>
+    <a href="#archive" sc-camel-on-click="{{ navArchive }}" class="p58" data-edit="cx.navArchive">{{ cx.navArchive }}</a>
+    <a href="#doodle" sc-camel-on-click="{{ navDoodle }}" class="p58" data-edit="cx.navDoodle" style="{{ ddNavStyle }}">{{ cx.navDoodle }}</a>
+    <a href="#about" sc-camel-on-click="{{ navAbout }}" class="p59" data-edit="cx.navAbout">{{ cx.navAbout }}</a>
+    <a href="#stack" sc-camel-on-click="{{ navStack }}" class="p60" data-edit="cx.navStack">{{ cx.navStack }}</a>
+    <a href="#timeline" sc-camel-on-click="{{ navTimeline }}" class="p61" data-edit="cx.navJourney">{{ cx.navJourney }}</a>
+    <a href="#contact" sc-camel-on-click="{{ navContact }}" class="p62" data-edit="cx.navContact">{{ cx.navContact }}</a>
     <div class="p63" data-layout="display:inline-flex; align-items:center; border:1px solid rgba(255,255,255,0.12); border-radius:100px; padding:3px; font-size:11px; letter-spacing:0.08em;">
       <button sc-camel-on-click="{{ setKo }}" style="{{ koBtnStyle }}">KO</button>
       <button sc-camel-on-click="{{ setEn }}" style="{{ enBtnStyle }}">EN</button>
@@ -178,50 +144,50 @@
 <section id="top" class="p64">
   <div class="p65">
     <div ref="{{ heroRef }}" class="p66">
-      <span class="p67">{{ heroWord1 }}</span>
+      <span class="p67" data-edit="cx.heroWord">{{ heroWord1 }}</span>
     </div>
   </div>
-  <div class="p68">
+  <div class="p68" data-edit="t.heroKicker">
     {{ t.heroKicker }} — 2026
   </div>
-  <div class="p69">
+  <div class="p69" data-edit="t.heroTag">
     {{ t.heroTag }}
   </div>
   <div class="p70">
-    <span>{{ t.scroll }}</span>
+    <span data-edit="t.scroll">{{ t.scroll }}</span>
     <div class="p71"></div>
   </div>
 </section>
 
 <section id="about" class="p72" data-layout="min-height:100vh; padding:200px 8vw; display:grid; grid-template-columns:1fr 1fr; gap:80px; align-items:center;">
   <div class="reveal" data-reveal="">
-    <div class="p73">01 — About</div>
-    <h2 class="p74">
+    <div class="p73" data-edit="cx.aboutEyebrow">{{ cx.aboutEyebrow }}</div>
+    <h2 class="p74" data-edit="t.aboutTitle">
       {{ t.aboutTitle }}
     </h2>
-    <p class="p75">
+    <p class="p75" data-edit="t.aboutP1">
       {{ t.aboutP1 }}
     </p>
-    <p class="p76">
+    <p class="p76" data-edit="t.aboutP2">
       {{ t.aboutP2 }}
     </p>
   </div>
   <div class="reveal p77" data-layout="display:grid; grid-template-columns:1fr 1fr; gap:20px;" data-reveal="">
     <div style-hover="transform:translateY(-6px); border-color:rgba(255,255,255,0.2); background:linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.01));" class="p78" data-layout="padding:32px; border:1px solid rgba(255,255,255,0.08); border-radius:20px; background:linear-gradient(180deg, rgba(255,255,255,0.03), transparent); transition:transform .6s cubic-bezier(.22,.61,.36,1), border-color .4s, background .5s;">
-      <div class="p79">4<span class="p80">y</span></div>
-      <div class="p81">{{ t.stat1 }}</div>
+      <div class="p79"><span data-edit="cx.stat1Num">{{ cx.stat1Num }}</span><span class="p80" data-edit="cx.stat1Unit">{{ cx.stat1Unit }}</span></div>
+      <div class="p81" data-edit="t.stat1">{{ t.stat1 }}</div>
     </div>
     <div style-hover="transform:translateY(-6px); border-color:rgba(255,255,255,0.2); background:linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.01));" class="p82" data-layout="padding:32px; border:1px solid rgba(255,255,255,0.08); border-radius:20px; background:linear-gradient(180deg, rgba(255,255,255,0.03), transparent); transition:transform .6s cubic-bezier(.22,.61,.36,1), border-color .4s, background .5s;">
-      <div class="p83">32</div>
-      <div class="p84">{{ t.stat2 }}</div>
+      <div class="p83" data-edit="cx.stat2Num">{{ cx.stat2Num }}</div>
+      <div class="p84" data-edit="t.stat2">{{ t.stat2 }}</div>
     </div>
     <div style-hover="transform:translateY(-6px); border-color:rgba(255,255,255,0.2); background:linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.01));" class="p85" data-layout="padding:32px; border:1px solid rgba(255,255,255,0.08); border-radius:20px; background:linear-gradient(180deg, rgba(255,255,255,0.03), transparent); transition:transform .6s cubic-bezier(.22,.61,.36,1), border-color .4s, background .5s;">
-      <div class="p86">∞</div>
-      <div class="p87">{{ t.stat3 }}</div>
+      <div class="p86" data-edit="cx.stat3Num">{{ cx.stat3Num }}</div>
+      <div class="p87" data-edit="t.stat3">{{ t.stat3 }}</div>
     </div>
     <div style-hover="transform:translateY(-6px); border-color:rgba(255,255,255,0.2); background:linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.01));" class="p88" data-layout="padding:32px; border:1px solid rgba(255,255,255,0.08); border-radius:20px; background:linear-gradient(180deg, rgba(255,255,255,0.03), transparent); transition:transform .6s cubic-bezier(.22,.61,.36,1), border-color .4s, background .5s;">
-      <div class="p89">08</div>
-      <div class="p90">{{ t.stat4 }}</div>
+      <div class="p89" data-edit="cx.stat4Num">{{ cx.stat4Num }}</div>
+      <div class="p90" data-edit="t.stat4">{{ t.stat4 }}</div>
     </div>
   </div>
 </section>
@@ -229,12 +195,12 @@
 <section id="work" class="p91" data-layout="padding:160px 0 200px; position:relative;">
   <div class="p92" data-layout="padding:0 8vw; margin-bottom:80px; display:flex; justify-content:space-between; align-items:end;">
     <div class="reveal" data-reveal="">
-      <div class="p93">02 — Selected Work</div>
-      <h2 class="p94">
+      <div class="p93" data-edit="cx.workEyebrow">{{ cx.workEyebrow }}</div>
+      <h2 class="p94" data-edit="t.workTitle">
         {{ t.workTitle }}
       </h2>
     </div>
-    <div class="reveal p95" data-reveal="">
+    <div class="reveal p95" data-reveal="" data-edit="t.workHint">
       {{ t.workHint }}
     </div>
   </div>
@@ -242,7 +208,8 @@
   <div class="p96" data-layout="padding:0 8vw;">
     <div ref="{{ stackRef }}" sc-camel-on-mouse-enter="{{ expandStack }}" sc-camel-on-mouse-leave="{{ collapseStack }}" class="p97" data-layout="position:relative; height:520px; perspective:1800px; cursor:pointer; overflow:visible; contain:layout paint;">
       <sc-for list="{{ works }}" as="w" hint-placeholder-count="15">
-        <div sc-camel-on-click="{{ w.open }}" style="{{ w.style }}">
+        <div sc-camel-on-click="{{ w.open }}" style="{{ w.style }}" data-edit-work="{{ w.editId }}">
+          <img src="{{ w.img }}" alt="" style="{{ w.imgStyle }}">
           <div class="p98">{{ w.tag }}</div>
           <div class="p99">
             <div class="p100">{{ w.title }}</div>
@@ -254,17 +221,16 @@
         </div>
       </sc-for>
     </div>
-    <div class="p104">
-      {{ t.hoverHint }}
-    </div>
+    <div class="p104"><span data-edit="t.hoverHint">{{ t.hoverHint }}</span></div>
+    <div class="edit-add" style="{{ addStyle }}"><button sc-camel-on-click="{{ addWork2 }}" class="edit-add-btn">＋ 카드 추가</button></div>
   </div>
 </section>
 
 <section id="archive" class="p105" data-layout="padding:200px 8vw; border-top:1px solid rgba(255,255,255,0.06);">
   <div class="p106">
     <div class="reveal" data-reveal="">
-      <div class="p107">Archive</div>
-      <h2 class="p108">
+      <div class="p107" data-edit="cx.archiveEyebrow">{{ cx.archiveEyebrow }}</div>
+      <h2 class="p108" data-edit="t.archiveTitle">
         {{ t.archiveTitle }}
       </h2>
     </div>
@@ -274,7 +240,7 @@
   </div>
   <div class="p110">
     <sc-for list="{{ archive }}" as="a" hint-placeholder-count="2">
-      <a class="reveal p111" data-layout="display:grid; grid-template-columns:120px 1.2fr 2fr 56px; gap:48px; padding:36px 24px; border-top:1px solid rgba(255,255,255,0.08); align-items:baseline; margin:0 -24px; border-radius:16px; text-decoration:none; color:inherit; transition:background .5s, transform .5s cubic-bezier(.22,.61,.36,1);" data-reveal="" href="{{ a.href }}" target="_blank" rel="noopener" sc-camel-on-click="{{ a.hit }}" style-hover="background: rgba(255,255,255,0.03); transform: translateX(12px);">
+      <a class="reveal p111" data-layout="display:grid; grid-template-columns:120px 1.2fr 2fr 56px; gap:48px; padding:36px 24px; border-top:1px solid rgba(255,255,255,0.08); align-items:baseline; margin:0 -24px; border-radius:16px; text-decoration:none; color:inherit; transition:background .5s, transform .5s cubic-bezier(.22,.61,.36,1);" data-reveal="" href="{{ a.href }}" target="_blank" rel="noopener" sc-camel-on-click="{{ a.hit }}" data-edit-work="{{ a.editId }}" style-hover="background: rgba(255,255,255,0.03); transform: translateX(12px);">
         <div class="p112">{{ a.num }}</div>
         <div>
           <div class="p113">{{ a.title }}</div>
@@ -292,22 +258,23 @@
   </div>
 </section>
 
-<section id="doodle" class="ddc-section">
+<section id="doodle" class="ddc-section" style="{{ ddSectionStyle }}">
   <div class="ddc-head reveal" data-reveal="">
-    <div class="ddc-eyebrow">Doodle</div>
-    <h2 class="ddc-title">{{ ddTitleText }}</h2>
-    <p class="ddc-hint" style="{{ ddHintStyle }}">{{ ddHintText }}</p>
+    <div class="ddc-eyebrow" data-edit="cx.doodleEyebrow">{{ cx.doodleEyebrow }}</div>
+    <h2 class="ddc-title" style="{{ ddTitleStyle }}" data-edit="t.doodleTitle">{{ t.doodleTitle }}</h2>
+    <p class="ddc-hint" style="{{ ddHintStyle }}" data-edit="t.doodleHint">{{ t.doodleHint }}</p>
   </div>
-  <div ref="{{ doodleFlowRef }}" class="ddc-flow">
+  <div ref="{{ doodleFlowRef }}" class="ddc-flow" style="{{ ddFlowStyle }}">
     <sc-for list="{{ ddCards }}" as="c" hint-placeholder-count="5">
       <div class="ddc-card" style="{{ c.style }}" sc-camel-on-click="{{ c.pick }}">
         <img src="{{ c.img }}" alt="" draggable="false">
       </div>
     </sc-for>
-    <div class="ddc-live"><div ref="{{ doodleStageRef }}" class="ddc-stage"></div></div>
+    <div class="ddc-live" data-edit-doodle="{{ ddEditId }}"><div ref="{{ doodleStageRef }}" class="ddc-stage"></div></div>
     <button class="ddc-nav ddc-prev" sc-camel-on-click="{{ ddPrev }}" aria-label="이전">←</button>
     <button class="ddc-nav ddc-next" sc-camel-on-click="{{ ddNext }}" aria-label="다음">→</button>
   </div>
+  <div class="ddc-empty" style="{{ ddEmptyStyle }}">아직 올린 두들이 없어요. 아래 ＋ 버튼으로 추가하세요.</div>
   <div class="ddc-meta">
     <div class="ddc-count">{{ ddCount }}</div>
     <div class="ddc-name">{{ ddName }}</div>
@@ -319,6 +286,7 @@
       <button sc-camel-on-click="{{ dt.go }}" style="{{ dt.style }}" aria-label="두들 선택"></button>
     </sc-for>
   </div>
+  <div class="edit-add" style="{{ addStyle }}"><button sc-camel-on-click="{{ addDoodle }}" class="edit-add-btn">＋ 두들 추가</button></div>
 </section>
 
 <section id="case" class="p119" data-layout="padding:200px 8vw; background:transparent; border-top:1px solid rgba(255,255,255,0.06); display:none;">
@@ -363,15 +331,15 @@
 
 <section id="stack" class="p140" data-layout="padding:200px 0; overflow:hidden;">
   <div class="p141" data-layout="padding:0 8vw; margin-bottom:80px;">
-    <div class="reveal p142" data-reveal="">04 — Toolkit</div>
-    <h2 class="reveal lang-fade p143" data-reveal="">
+    <div class="reveal p142" data-reveal="" data-edit="cx.stackEyebrow">{{ cx.stackEyebrow }}</div>
+    <h2 class="reveal lang-fade p143" data-reveal="" data-edit="t.stackTitle">
       {{ t.stackTitle }}
     </h2>
   </div>
 <div class="tool-window"><div class="tool-rail"><div class="tool-group"><div class="tool-tile"><img src="assets/icons/typescript.svg" alt="TypeScript" title="TypeScript" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/javascript.svg" alt="JavaScript" title="JavaScript" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/react.svg" alt="React" title="React" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/vue-js.svg" alt="Vue.js" title="Vue.js" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/svelte.svg" alt="Svelte" title="Svelte" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/angular.svg" alt="Angular" title="Angular" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/next-js.svg" alt="Next.js" title="Next.js" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/nuxt-js.svg" alt="Nuxt.js" title="Nuxt.js" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/astro.svg" alt="Astro" title="Astro" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/tailwind-css.svg" alt="Tailwind CSS" title="Tailwind CSS" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/sass.svg" alt="Sass" title="Sass" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/css.svg" alt="CSS" title="CSS" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/html5.svg" alt="HTML5" title="HTML5" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/vite.svg" alt="Vite" title="Vite" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/webpack.svg" alt="Webpack" title="Webpack" width="44" height="44"></div></div><div class="tool-group" aria-hidden="true"><div class="tool-tile"><img src="assets/icons/typescript.svg" alt="TypeScript" title="TypeScript" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/javascript.svg" alt="JavaScript" title="JavaScript" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/react.svg" alt="React" title="React" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/vue-js.svg" alt="Vue.js" title="Vue.js" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/svelte.svg" alt="Svelte" title="Svelte" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/angular.svg" alt="Angular" title="Angular" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/next-js.svg" alt="Next.js" title="Next.js" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/nuxt-js.svg" alt="Nuxt.js" title="Nuxt.js" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/astro.svg" alt="Astro" title="Astro" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/tailwind-css.svg" alt="Tailwind CSS" title="Tailwind CSS" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/sass.svg" alt="Sass" title="Sass" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/css.svg" alt="CSS" title="CSS" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/html5.svg" alt="HTML5" title="HTML5" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/vite.svg" alt="Vite" title="Vite" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/webpack.svg" alt="Webpack" title="Webpack" width="44" height="44"></div></div></div><div class="tool-rail"><div class="tool-group"><div class="tool-tile"><img src="assets/icons/node-js.svg" alt="Node.js" title="Node.js" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/python.svg" alt="Python" title="Python" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/go.svg" alt="Go" title="Go" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/rust.svg" alt="Rust" title="Rust" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/django.svg" alt="Django" title="Django" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/express.svg" alt="Express" title="Express" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/nestjs.svg" alt="NestJS" title="NestJS" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/postgresql.svg" alt="PostgreSQL" title="PostgreSQL" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/mysql.svg" alt="MySQL" title="MySQL" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/mongodb.svg" alt="MongoDB" title="MongoDB" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/redis.svg" alt="Redis" title="Redis" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/graphql.svg" alt="GraphQL" title="GraphQL" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/prisma.svg" alt="Prisma" title="Prisma" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/supabase.svg" alt="Supabase" title="Supabase" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/firebase.svg" alt="Firebase" title="Firebase" width="44" height="44"></div></div><div class="tool-group" aria-hidden="true"><div class="tool-tile"><img src="assets/icons/node-js.svg" alt="Node.js" title="Node.js" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/python.svg" alt="Python" title="Python" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/go.svg" alt="Go" title="Go" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/rust.svg" alt="Rust" title="Rust" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/django.svg" alt="Django" title="Django" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/express.svg" alt="Express" title="Express" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/nestjs.svg" alt="NestJS" title="NestJS" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/postgresql.svg" alt="PostgreSQL" title="PostgreSQL" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/mysql.svg" alt="MySQL" title="MySQL" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/mongodb.svg" alt="MongoDB" title="MongoDB" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/redis.svg" alt="Redis" title="Redis" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/graphql.svg" alt="GraphQL" title="GraphQL" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/prisma.svg" alt="Prisma" title="Prisma" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/supabase.svg" alt="Supabase" title="Supabase" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/firebase.svg" alt="Firebase" title="Firebase" width="44" height="44"></div></div></div><div class="tool-rail"><div class="tool-group"><div class="tool-tile"><img src="assets/icons/docker.svg" alt="Docker" title="Docker" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/kubernetes.svg" alt="Kubernetes" title="Kubernetes" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/git.svg" alt="Git" title="Git" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/github.svg" alt="GitHub" title="GitHub" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/gitlab.svg" alt="GitLab" title="GitLab" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/amazon.svg" alt="Amazon" title="Amazon" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/google-cloud.svg" alt="Google Cloud" title="Google Cloud" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/cloudflare.svg" alt="Cloudflare" title="Cloudflare" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/vercel.svg" alt="Vercel" title="Vercel" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/netlify.svg" alt="Netlify" title="Netlify" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/nginx.svg" alt="NGINX" title="NGINX" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/figma.svg" alt="Figma" title="Figma" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/jest.svg" alt="Jest" title="Jest" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/cypress.svg" alt="Cypress" title="Cypress" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/digitalocean.svg" alt="DigitalOcean" title="DigitalOcean" width="44" height="44"></div></div><div class="tool-group" aria-hidden="true"><div class="tool-tile"><img src="assets/icons/docker.svg" alt="Docker" title="Docker" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/kubernetes.svg" alt="Kubernetes" title="Kubernetes" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/git.svg" alt="Git" title="Git" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/github.svg" alt="GitHub" title="GitHub" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/gitlab.svg" alt="GitLab" title="GitLab" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/amazon.svg" alt="Amazon" title="Amazon" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/google-cloud.svg" alt="Google Cloud" title="Google Cloud" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/cloudflare.svg" alt="Cloudflare" title="Cloudflare" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/vercel.svg" alt="Vercel" title="Vercel" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/netlify.svg" alt="Netlify" title="Netlify" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/nginx.svg" alt="NGINX" title="NGINX" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/figma.svg" alt="Figma" title="Figma" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/jest.svg" alt="Jest" title="Jest" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/cypress.svg" alt="Cypress" title="Cypress" width="44" height="44"></div><div class="tool-tile"><img src="assets/icons/digitalocean.svg" alt="DigitalOcean" title="DigitalOcean" width="44" height="44"></div></div></div></div>
   <div class="p144" data-layout="padding:80px 8vw 0; display:grid; grid-template-columns:repeat(4, 1fr); gap:24px;">
     <sc-for list="{{ stackCats }}" as="c" hint-placeholder-count="4">
-      <div style-hover="background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));" class="p145" data-layout="padding:36px 28px; border-radius:24px; background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01)); position:relative; overflow:hidden;">
+      <div data-edit-list="stackCats:{{ c.i }}" style-hover="background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));" class="p145" data-layout="padding:36px 28px; border-radius:24px; background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01)); position:relative; overflow:hidden;">
         <div class="p146">
           <div class="p147">{{ c.label }}</div>
           <div class="p148">{{ c.count }}</div>
@@ -387,46 +355,53 @@
       </div>
     </sc-for>
   </div>
+  <div class="edit-add" style="{{ addStyle }}"><button sc-camel-on-click="{{ addStackCat }}" class="edit-add-btn">＋ 분류 추가</button></div>
 </section>
 
 <section id="timeline" class="p152" data-layout="padding:200px 8vw; background:transparent; border-top:1px solid rgba(255,255,255,0.06);">
-  <div class="reveal p153" data-reveal="">05 — Journey</div>
-  <h2 class="reveal p154" data-reveal="">
+  <div class="reveal p153" data-reveal="" data-edit="cx.timelineEyebrow">{{ cx.timelineEyebrow }}</div>
+  <h2 class="reveal p154" data-reveal="" data-edit="t.timelineTitle">
     {{ t.timelineTitle }}
   </h2>
   <div class="p155" data-layout="position:relative; padding-left:0;">
     <sc-for list="{{ timeline }}" as="e" hint-placeholder-count="5">
-      <div class="reveal p156" data-layout="display:grid; grid-template-columns:120px 1fr 2fr; gap:48px; padding:40px 24px; border-top:1px solid rgba(255,255,255,0.08); align-items:baseline; margin:0 -24px; border-radius:16px; transition:background .5s, transform .5s cubic-bezier(.22,.61,.36,1);" data-reveal="" style-hover="background: rgba(255,255,255,0.03); transform: translateX(12px);">
+      <div data-edit-list="timeline:{{ e.i }}" class="reveal p156" data-layout="display:grid; grid-template-columns:120px 1fr 2fr; gap:48px; padding:40px 24px; border-top:1px solid rgba(255,255,255,0.08); align-items:baseline; margin:0 -24px; border-radius:16px; transition:background .5s, transform .5s cubic-bezier(.22,.61,.36,1);" data-reveal="" style-hover="background: rgba(255,255,255,0.03); transform: translateX(12px);">
         <div class="p157">{{ e.year }}</div>
         <div class="p158">{{ e.role }}</div>
         <div class="p159">{{ e.desc }}</div>
       </div>
     </sc-for>
   </div>
+  <div class="edit-add" style="{{ addStyle }}"><button sc-camel-on-click="{{ addTimeline }}" class="edit-add-btn">＋ 항목 추가</button></div>
 </section>
 
 <section id="contact" class="contact-section p160" data-layout="padding:120px 8vw; position:relative;">
   <div class="contact-heading">
-    <div><div class="eyebrow">06 — Contact</div><h2>{{ t.contactLine1 }}</h2></div>
-    <p>{{ t.contactBody }}</p>
+    <div><div class="eyebrow" data-edit="cx.contactEyebrow">{{ cx.contactEyebrow }}</div><h2 data-edit="t.contactLine1">{{ t.contactLine1 }}</h2></div>
+    <p data-edit="t.contactBody">{{ t.contactBody }}</p>
   </div>
   <div class="contact-links">
-    <a class="contact-link" href="mailto:rladnwns54@gmail.com"><span class="eyebrow">Email</span><span class="contact-address">rladnwns54@gmail.com</span><span class="contact-action">{{ t.sendMail }} ↗</span></a>
-    <a class="contact-link" href="https://github.com/rladnwns41-ship-it" target="_blank" rel="noopener"><span class="eyebrow">GitHub</span><span class="contact-address">rladnwns41-ship-it</span><span class="contact-action">GitHub ↗</span></a>
+    <a class="contact-link" href="{{ cx.emailHref }}" data-edit-link="email"><span class="eyebrow">Email</span><span class="contact-address">{{ cx.email }}</span><span class="contact-action">{{ t.sendMail }} ↗</span></a>
+    <a class="contact-link" href="{{ cx.githubHref }}" target="_blank" rel="noopener" data-edit-link="github"><span class="eyebrow">GitHub</span><span class="contact-address">{{ cx.github }}</span><span class="contact-action">GitHub ↗</span></a>
   </div>
   <div class="p161" data-layout="margin:clamp(64px, 9vw, 120px) auto 0; padding:clamp(32px, 5vw, 64px) 0 12px; max-width:880px; border-top:1px solid rgba(255,255,255,0.10); text-align:center;">
     <div class="p162"></div>
-    <p class="p163">
+    <p class="p163" data-edit="t.quote">
       {{ t.quote }}
     </p>
-    <div class="p164">dig · 2026</div>
+    <div class="p164" data-edit="cx.quoteSign">{{ cx.quoteSign }}</div>
   </div>
 </section>
 
 <footer class="p165" data-layout="padding:40px 8vw; border-top:1px solid rgba(255,255,255,0.06); display:flex; justify-content:space-between; align-items:center; font-size:11px; color:#666; letter-spacing:0.1em;">
-  <div>© 2026 DIG — {{ t.footer }}</div>
+  <div><span data-edit="cx.footerCopy">{{ cx.footerCopy }}</span><span data-edit="t.footer">{{ t.footer }}</span></div>
 </footer>
 
+<div class="edit-bar" style="{{ editBarStyle }}">
+  <span class="edit-bar-hint">{{ editHint }}</span>
+  <button sc-camel-on-click="{{ toggleEdit }}" class="edit-bar-btn main">{{ editToggleLabel }}</button>
+  <button sc-camel-on-click="{{ editLogout }}" class="edit-bar-btn">로그아웃</button>
+</div>
 </x-dc>
 <script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:&quot;100%&quot;,&quot;height&quot;:&quot;100%&quot;}}"></script>
 
@@ -437,6 +412,7 @@
 <script src="js/vendor/firebase-auth.js"></script>
 <script src="js/vendor/firebase-firestore.js"></script>
 <script src="js/doodle.js"></script>
+<script src="js/editor.js"></script>
 <script src="js/app.js"></script>
 <script src="js/vendor/dc-runtime.js"></script>
 </body></html>
