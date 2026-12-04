@@ -1,74 +1,41 @@
 // dig Doodle — 특별한 날마다 바뀌는 구글 두들 스타일 캔버스 애니메이션.
-// app.js 에서 window.DigDoodle 로 사용합니다. (?date=2026-12-25 로 날짜 미리보기 가능)
+// app.js 에서 window.DigDoodle 로 사용합니다.
 (function () {
   'use strict';
 
-  /* ---------- 날짜 유틸 ---------- */
-  const pad = (n) => String(n).padStart(2, '0');
-  const DAY = 86400000;
-  const startOf = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const parse = (s) => {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '').trim());
-    return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
-  };
-  const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const fmt = (d) => `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`;
-  const diffDays = (a, b) => Math.round((startOf(b) - startOf(a)) / DAY);
-
-  function today() {
-    try {
-      const d = parse(new URLSearchParams(location.search).get('date'));
-      if (d) return d;
-    } catch (e) { /* ignore */ }
-    return startOf(new Date());
-  }
-
-  /* ---------- 특별한 날 (기본 두들) ---------- */
-  const BUILTIN = [
-    { id: 'newyear', theme: 'newyear', icon: '🎆', from: '01-01', to: '01-03',
-      name: { ko: '새해', en: 'New Year' },
-      desc: { ko: '새해 복 많이 받으시고요. 불꽃도 터지고요.', en: 'Happy new year. Fireworks included.' } },
-    { id: 'seollal', theme: 'seollal', icon: '🪁',
-      lunar: { 2026: ['02-16', '02-18', '02-17'], 2027: ['02-06', '02-08', '02-07'], 2028: ['01-26', '01-28', '01-27'] },
-      name: { ko: '설날', en: 'Seollal' },
-      desc: { ko: '연 날리고요. 떡국 먹고요. 한 살 더 먹고요.', en: 'Kites up, tteokguk down, one year older.' } },
-    { id: 'valentine', theme: 'valentine', icon: '💌', from: '02-14', to: '02-14',
-      name: { ko: '발렌타인데이', en: "Valentine's Day" },
-      desc: { ko: '초콜릿은 못 받았고요. 하트는 많이 띄웠고요.', en: 'No chocolate received. Plenty of hearts sent.' } },
-    { id: 'spring', theme: 'spring', icon: '🌸', from: '04-01', to: '04-10',
-      name: { ko: '벚꽃 시즌', en: 'Cherry Blossom' },
-      desc: { ko: '벚꽃 떨어지고요. 시험 기간이고요.', en: 'Petals falling. Exams too.' } },
-    { id: 'children', theme: 'children', icon: '🎈', from: '05-05', to: '05-05',
-      name: { ko: '어린이날', en: "Children's Day" },
-      desc: { ko: '풍선 날아가고요. 아직 어린이 하고 싶고요.', en: 'Balloons up. Still want to be a kid.' } },
-    { id: 'chuseok', theme: 'chuseok', icon: '🌕',
-      lunar: { 2026: ['09-24', '09-26', '09-25'], 2027: ['09-14', '09-16', '09-15'], 2028: ['10-02', '10-04', '10-03'] },
-      name: { ko: '추석', en: 'Chuseok' },
-      desc: { ko: '보름달 뜨고요. 소원은 도메인이고요.', en: 'Full moon. My wish is a domain name.' } },
-    { id: 'hangul', theme: 'hangul', icon: 'ㄱ', from: '10-09', to: '10-09',
-      name: { ko: '한글날', en: 'Hangul Day' },
-      desc: { ko: 'ㄱㄴㄷ 떨어지고요. 세종대왕님 감사하고요.', en: 'Letters falling. Thank you, King Sejong.' } },
-    { id: 'halloween', theme: 'halloween', icon: '🎃', from: '10-25', to: '10-31', peak: '10-31',
-      name: { ko: '할로윈', en: 'Halloween' },
-      desc: { ko: '박쥐 날아다니고요. 버그가 제일 무섭고요.', en: 'Bats flying. Bugs are scarier.' } },
-    { id: 'christmas', theme: 'christmas', icon: '🎄', from: '12-01', to: '12-26', peak: '12-25',
+  /* ---------- 두들 목록 ---------- */
+  const LIST = [
+    { key: 'christmas', theme: 'christmas', effect: 'snow', icon: '🎄',
       name: { ko: '크리스마스', en: 'Christmas' },
       desc: { ko: '눈 오고요. 트리 반짝이고요. 산타는 아직 안 왔고요.', en: 'Snow falling, tree blinking, Santa not here yet.' } },
-    { id: 'yearend', theme: 'newyear', icon: '✨', from: '12-27', to: '12-31', peak: '12-31',
-      name: { ko: '연말', en: "New Year's Eve" },
-      desc: { ko: '올해도 수고했고요. 내년엔 돈 벌 거고요.', en: 'Good work this year. Next year: money.' } },
+    { key: 'newyear', theme: 'newyear', effect: 'fireworks', icon: '🎆',
+      name: { ko: '새해', en: 'New Year' },
+      desc: { ko: '새해 복 많이 받으시고요. 불꽃도 터지고요.', en: 'Happy new year. Fireworks included.' } },
+    { key: 'seollal', theme: 'seollal', effect: 'plum', icon: '🪁',
+      name: { ko: '설날', en: 'Seollal' },
+      desc: { ko: '연 날리고요. 떡국 먹고요. 한 살 더 먹고요.', en: 'Kites up, tteokguk down, one year older.' } },
+    { key: 'valentine', theme: 'valentine', effect: 'hearts', icon: '💌',
+      name: { ko: '발렌타인데이', en: "Valentine's Day" },
+      desc: { ko: '초콜릿은 못 받았고요. 하트는 많이 띄웠고요.', en: 'No chocolate received. Plenty of hearts sent.' } },
+    { key: 'spring', theme: 'spring', effect: 'petals', icon: '🌸',
+      name: { ko: '벚꽃', en: 'Cherry Blossom' },
+      desc: { ko: '벚꽃 떨어지고요. 시험 기간이고요.', en: 'Petals falling. Exams too.' } },
+    { key: 'children', theme: 'children', effect: 'balloons', icon: '🎈',
+      name: { ko: '어린이날', en: "Children's Day" },
+      desc: { ko: '풍선 날아가고요. 아직 어린이 하고 싶고요.', en: 'Balloons up. Still want to be a kid.' } },
+    { key: 'chuseok', theme: 'chuseok', effect: 'stars', icon: '🌕',
+      name: { ko: '추석', en: 'Chuseok' },
+      desc: { ko: '보름달 뜨고요. 소원은 도메인이고요.', en: 'Full moon. My wish is a domain name.' } },
+    { key: 'hangul', theme: 'hangul', effect: 'jamo', icon: 'ㄱ',
+      name: { ko: '한글날', en: 'Hangul Day' },
+      desc: { ko: 'ㄱㄴㄷ 떨어지고요. 세종대왕님 감사하고요.', en: 'Letters falling. Thank you, King Sejong.' } },
+    { key: 'halloween', theme: 'halloween', effect: 'bats', icon: '🎃',
+      name: { ko: '할로윈', en: 'Halloween' },
+      desc: { ko: '박쥐 날아다니고요. 버그가 제일 무섭고요.', en: 'Bats flying. Bugs are scarier.' } },
+    { key: 'default', theme: 'default', effect: 'stars', icon: '✦',
+      name: { ko: '평범한 날', en: 'Just a day' },
+      desc: { ko: '특별한 날이 아니어도 별은 떠 있고요.', en: 'Nothing special. Stars are out, though.' } },
   ];
-
-  const DEFAULT = {
-    key: 'default', kind: 'theme', theme: 'default', effect: 'stars', icon: '✦',
-    name: { ko: '평범한 날', en: 'Just a day' },
-    desc: { ko: '오늘은 그냥 평범한 날이고요. 별은 떠 있고요.', en: 'Nothing special today. Stars are out, though.' },
-  };
-
-  const THEME_EFFECT = {
-    default: 'stars', christmas: 'snow', newyear: 'fireworks', valentine: 'hearts', seollal: 'plum',
-    spring: 'petals', children: 'balloons', chuseok: 'stars', hangul: 'jamo', halloween: 'bats',
-  };
 
   const THUMB = {
     default: 'linear-gradient(160deg,#18181d,#0d0d10)',
@@ -82,97 +49,6 @@
     hangul: 'linear-gradient(160deg,#f3ead6,#e6d9bb)',
     halloween: 'linear-gradient(160deg,#3a1430,#12061f)',
   };
-
-  const EFFECT_LIST = [
-    { id: 'snow', ko: '눈', en: 'Snow' },
-    { id: 'confetti', ko: '꽃가루', en: 'Confetti' },
-    { id: 'hearts', ko: '하트', en: 'Hearts' },
-    { id: 'petals', ko: '벚꽃', en: 'Petals' },
-    { id: 'leaves', ko: '낙엽', en: 'Leaves' },
-    { id: 'fireworks', ko: '불꽃놀이', en: 'Fireworks' },
-    { id: 'stars', ko: '별', en: 'Stars' },
-    { id: 'balloons', ko: '풍선', en: 'Balloons' },
-    { id: 'bats', ko: '박쥐', en: 'Bats' },
-    { id: 'jamo', ko: '한글', en: 'Hangul' },
-    { id: 'none', ko: '없음', en: 'None' },
-  ];
-
-  function occurrence(b, year) {
-    let from, to, peak;
-    if (b.lunar) {
-      const r = b.lunar[year];
-      if (!r) return null;
-      [from, to, peak] = r;
-    } else {
-      from = b.from; to = b.to; peak = b.peak || b.from;
-    }
-    return { start: parse(`${year}-${from}`), end: parse(`${year}-${to}`), peak: parse(`${year}-${peak}`) };
-  }
-
-  function builtinEntry(b, occ, lang) {
-    return {
-      key: 'b:' + b.id, kind: 'theme', theme: b.theme, effect: THEME_EFFECT[b.theme], icon: b.icon,
-      name: b.name[lang], desc: b.desc[lang], start: occ.start, end: occ.end, peak: occ.peak,
-      year: occ.peak.getMonth() === 11 && b.theme === 'newyear' ? occ.peak.getFullYear() + 1 : occ.peak.getFullYear(),
-      builtin: true,
-    };
-  }
-
-  function uploadedEntry(u) {
-    const start = parse(u.date);
-    if (!start) return null;
-    const end = parse(u.end) || start;
-    return {
-      key: 'u:' + u.id, kind: u.image ? 'photo' : 'custom', theme: 'default', image: u.image || '',
-      effect: u.effect || 'none', icon: u.image ? '📷' : '✎', name: u.title || 'Doodle', desc: u.desc || '',
-      start, end: end < start ? start : end, peak: start, year: start.getFullYear(), builtin: false,
-    };
-  }
-
-  function nextOccurrence(b, ref) {
-    for (const y of [ref.getFullYear(), ref.getFullYear() + 1]) {
-      const o = occurrence(b, y);
-      if (o && o.end >= ref) return o;
-    }
-    return null;
-  }
-
-  function resolve(uploaded, ref, lang) {
-    for (const u of uploaded || []) {
-      const e = uploadedEntry(u);
-      if (e && e.start <= ref && ref <= e.end) return e;
-    }
-    for (const b of BUILTIN) {
-      const o = occurrence(b, ref.getFullYear());
-      if (o && o.start <= ref && ref <= o.end) return builtinEntry(b, o, lang);
-    }
-    return { ...DEFAULT, name: DEFAULT.name[lang], desc: DEFAULT.desc[lang], start: ref, end: ref, peak: ref, year: ref.getFullYear() };
-  }
-
-  function calendar(uploaded, ref, lang) {
-    const list = [];
-    for (const b of BUILTIN) {
-      const o = nextOccurrence(b, ref);
-      if (o) list.push(builtinEntry(b, o, lang));
-    }
-    for (const u of uploaded || []) {
-      const e = uploadedEntry(u);
-      if (e) list.push(e);
-    }
-    const rank = (e) => (e.start <= ref && ref <= e.end ? 0 : e.start > ref ? 1 : 2);
-    list.forEach((e) => { e.status = rank(e) === 0 ? 'today' : rank(e) === 1 ? 'future' : 'past'; e.dIn = diffDays(ref, e.start); });
-    list.sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? b.start - a.start : a.start - b.start) || (a.builtin ? 1 : -1));
-    return list;
-  }
-
-  function nextSpecial(ref, lang) {
-    let best = null;
-    for (const b of BUILTIN) {
-      const o = nextOccurrence(b, new Date(ref.getTime() + DAY));
-      if (o && o.start > ref && (!best || o.start < best.start)) best = builtinEntry(b, o, lang);
-    }
-    return best;
-  }
 
   /* ---------- 그리기 유틸 ---------- */
   const TAU = Math.PI * 2;
@@ -445,7 +321,7 @@
       }
       word(c, W, H, t, { color: '#ffd56b', cx: W / 2, y: H * 0.56, weight: 500, glow: 'rgba(255,200,80,0.6)', size: H * 0.36 });
       c.save(); c.fillStyle = 'rgba(255,233,170,0.85)'; c.font = `500 ${H * 0.06}px 'JetBrains Mono', monospace`; c.textAlign = 'center';
-      c.fillText(String(e && e.year ? e.year : new Date().getFullYear()), W / 2, H * 0.68); c.restore();
+      c.fillText('HAPPY NEW YEAR', W / 2, H * 0.68); c.restore();
     },
 
     valentine(c, W, H, t) {
@@ -569,7 +445,7 @@
     canvas.setAttribute('aria-hidden', 'true');
     host.appendChild(canvas);
     const c = canvas.getContext('2d');
-    let W = 1, H = 1, entry = null, sig = '', img = null, fx = null, bursts = [];
+    let W = 1, H = 1, entry = null, fx = null, bursts = [];
     let raf = 0, last = 0, time = 0, visible = true;
     const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -583,25 +459,11 @@
       render(0);
     }
 
-    function drawPhoto() {
-      c.fillStyle = '#0d0d10'; c.fillRect(0, 0, W, H);
-      if (img && img.complete && img.naturalWidth) {
-        const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
-        const zoom = 1 + Math.sin(time * 0.25) * 0.02; // 살짝 숨쉬는 켄번스
-        const w = img.naturalWidth * s * zoom, h = img.naturalHeight * s * zoom;
-        c.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
-      }
-      const g = c.createLinearGradient(0, H * 0.55, 0, H);
-      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.45)');
-      c.fillStyle = g; c.fillRect(0, 0, W, H);
-    }
-
     function render(dt) {
       if (!entry) return;
       time += dt;
       c.save();
-      if (entry.kind === 'photo') drawPhoto();
-      else (THEMES[entry.theme] || THEMES.default)(c, W, H, time, entry);
+      (THEMES[entry.theme] || THEMES.default)(c, W, H, time, entry);
       c.restore();
       if (fx) { fx.step(dt, time); c.save(); fx.draw(c, time); c.restore(); }
       if (bursts.length) {
@@ -654,18 +516,11 @@
     return {
       host,
       set(e) {
-        const next = [e.key, e.kind, e.theme, e.effect, (e.image || '').length, e.year].join('|');
-        if (next === sig) return;
-        sig = next; entry = e; bursts = [];
+        if (entry && entry.key === e.key) return;
+        entry = e; bursts = [];
         const make = EFFECTS[e.effect];
         fx = make ? make() : null;
         if (fx) fx.resize(W, H);
-        img = null;
-        if (e.kind === 'photo' && e.image) {
-          img = new Image();
-          img.onload = () => render(0);
-          img.src = e.image;
-        }
         if (reduce) { time = 2; render(0); }
         else { render(0); schedule(); }
       },
@@ -682,37 +537,5 @@
     };
   }
 
-  /* ---------- 업로드 이미지 압축 (Firestore 1MB 제한 대응) ---------- */
-  function compressImage(file, maxChars) {
-    const limit = maxChars || 900000;
-    return new Promise((resolve, reject) => {
-      if (!file || !/^image\//.test(file.type)) { reject(new Error('이미지 파일만 올릴 수 있어요.')); return; }
-      const url = URL.createObjectURL(file);
-      const im = new Image();
-      im.onload = () => {
-        URL.revokeObjectURL(url);
-        const cv = document.createElement('canvas'), cx = cv.getContext('2d');
-        let max = 1920, q = 0.88;
-        for (let i = 0; i < 14; i++) {
-          const s = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
-          cv.width = Math.max(1, Math.round(im.naturalWidth * s));
-          cv.height = Math.max(1, Math.round(im.naturalHeight * s));
-          cx.fillStyle = '#000'; cx.fillRect(0, 0, cv.width, cv.height);
-          cx.drawImage(im, 0, 0, cv.width, cv.height);
-          const out = cv.toDataURL('image/jpeg', q);
-          if (out.length <= limit) { resolve(out); return; }
-          if (q > 0.62) q -= 0.08; else max = Math.round(max * 0.8);
-        }
-        reject(new Error('이미지가 너무 커서 줄이지 못했어요.'));
-      };
-      im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('이미지를 읽을 수 없어요.')); };
-      im.src = url;
-    });
-  }
-
-  window.DigDoodle = {
-    BUILTIN, THUMB, EFFECT_LIST, THEMES, EFFECTS,
-    today, parse, ymd, fmt, diffDays,
-    resolve, calendar, nextSpecial, createStage, compressImage,
-  };
+  window.DigDoodle = { LIST, THUMB, THEMES, EFFECTS, createStage };
 })();
