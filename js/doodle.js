@@ -129,7 +129,7 @@
               blit(c, sprite(cfg.glow.n, cfg.glow.tint), p.x, p.y + (cfg.glow.dy || 0) * s, s * cfg.glow.scale, s * cfg.glow.scale, 0, 1, 1, a * cfg.glow.alpha * (cfg.glow.flicker ? 0.8 + 0.2 * Math.sin(t * 9 + p.ph) : 1));
               c.restore();
             }
-            const look = p.look;
+            const look = cfg.frames ? L(cfg.frames[Math.floor(t * cfg.fps + p.ph * 3) % cfg.frames.length]) : p.look;
             const sp = sprite(look.n, look.tint, look.hue);
             if (cfg.streak) {
               const ang = Math.atan2(cfg.motion === 'wind' ? 1 : 1, cfg.motion === 'wind' ? (cfg.windX || 1) : 0) - Math.PI / 2;
@@ -153,9 +153,9 @@
 
     /* 날씨 · 계절 */
     snow: emitter({ looks: [L('k_circle_05', WHITE)], motion: 'fall', density: 5200, max: 240, size: [4, 11], speed: [22, 55], sway: 14, swayF: 0.8, alpha: [0.55, 0.95] }),
-    snowflake: emitter({ looks: [L('e_snowflake')], motion: 'fall', density: 26000, max: 40, size: [18, 34], speed: [26, 50], sway: 18, spin: [-0.8, 0.8], rot0: [0, TAU], alpha: [0.75, 1] }),
+    snowflake: emitter({ looks: [L('t_snowflake7'), L('t_snowflake1'), L('t_snowflake2'), L('t_snowflake3'), L('t_snowflake4'), L('t_snowflake5')], motion: 'fall', blend: 'lighter', density: 9000, max: 140, size: [12, 30], speed: [24, 52], sway: 16, spin: [-0.8, 0.8], rot0: [0, TAU], alpha: [0.55, 0.95] }),
     snowstorm: emitter({ looks: [L('k_circle_05', WHITE)], motion: 'wind', windX: 1.1, density: 2200, max: 420, size: [3, 9], speed: [160, 280], alpha: [0.4, 0.9] }),
-    rain: emitter({ looks: [L('k_trace_07', '210,228,255')], motion: 'wind', windX: -0.12, density: 2400, max: 380, size: [30, 52], streak: 0.25, speed: [700, 980], alpha: [0.4, 0.75] }),
+    rain: emitter({ looks: [L('p_rain')], motion: 'wind', windX: -0.12, density: 2600, max: 360, size: [28, 52], streak: 0.3, speed: [700, 980], alpha: [0.35, 0.7] }),
     lightning: () => {
       let W = 1, H = 1, timer = 1.2, flash = 0, bolt = null;
       return {
@@ -179,13 +179,10 @@
       };
     },
     fog: emitter({ looks: [L('k_smoke_01', WHITE), L('k_smoke_04', WHITE), L('k_smoke_07', WHITE)], motion: 'drift', density: 26000, max: 30, min: 8, size: [180, 420], speed: [6, 14], spin: [-0.05, 0.05], rot0: [0, TAU], alpha: [0.08, 0.16] }),
-    petals: emitter({ looks: [L('e_cherry_blossom')], motion: 'fall', drift: 22, density: 15000, max: 80, size: [16, 30], speed: [30, 60], sway: 26, spin: [-1.4, 1.4], rot0: [0, TAU], flipY: 1.6, alpha: [0.85, 1] }),
-    leaves: emitter({ looks: [L('e_fallen_leaf'), L('e_maple_leaf')], motion: 'fall', drift: 26, density: 18000, max: 60, size: [20, 36], speed: [34, 66], sway: 30, spin: [-1.6, 1.6], rot0: [0, TAU], flipY: 1.4, alpha: [0.9, 1] }),
-    flowers: emitter({ looks: [L('e_tulip'), L('e_cherry_blossom'), L('e_tulip', null, 60), L('e_tulip', null, 200)], motion: 'fall', drift: 10, density: 20000, max: 50, size: [20, 34], speed: [30, 55], sway: 22, spin: [-1.2, 1.2], rot0: [0, TAU], alpha: [0.9, 1] }),
-    clover: emitter({ looks: [L('e_four_leaf_clover')], motion: 'fall', drift: 12, density: 22000, max: 45, size: [18, 30], speed: [30, 55], sway: 24, spin: [-1.4, 1.4], rot0: [0, TAU], flipY: 1.5, alpha: [0.9, 1] }),
+    petals: emitter({ looks: [L('t_blossom')], motion: 'fall', drift: 22, density: 9000, max: 140, size: [14, 30], speed: [28, 58], sway: 26, spin: [-1.4, 1.4], rot0: [0, TAU], flipY: 1.6, alpha: [0.85, 1] }),
 
     /* 반짝임 */
-    sparkle: emitter({ looks: [L('k_star_06', '255,246,224'), L('k_star_07', WHITE), L('k_star_08', '255,236,200')], motion: 'twinkle', blend: 'lighter', density: 15000, max: 90, size: [18, 46], life: [0.35, 0.8], rot0: [0, 0.6], spin: [-0.4, 0.4], alpha: [0.75, 1] }),
+    sparkle: emitter({ looks: [L('k_star_06', '255,246,224'), L('k_star_07', WHITE), L('k_star_08', '255,236,200'), L('t_spark1', WHITE)], motion: 'twinkle', blend: 'lighter', density: 15000, max: 90, size: [18, 46], life: [0.35, 0.8], rot0: [0, 0.6], spin: [-0.4, 0.4], alpha: [0.75, 1] }),
     stars: () => {
       const base = emitter({ looks: [L('k_star_01', WHITE), L('k_circle_05', WHITE)], motion: 'drift', blend: 'lighter', density: 3200, max: 260, size: [3, 9], speed: [0, 0.5], pulse: 1.6, alpha: [0.5, 1] })();
       let W = 1, H = 1, shoot = null, next = 2;
@@ -232,7 +229,6 @@
     dust: emitter({ looks: [L('k_circle_05', '255,240,214')], motion: 'drift', blend: 'lighter', density: 7000, max: 200, size: [3, 7], speed: [3, 8], pulse: 0.9, alpha: [0.4, 0.8] }),
     bokeh: emitter({ looks: [L('k_light_01', '255,214,160'), L('k_light_02', '255,180,200'), L('k_light_01', '180,210,255'), L('k_circle_05', '255,240,220')], motion: 'drift', blend: 'lighter', density: 28000, max: 36, min: 10, size: [50, 140], speed: [4, 10], pulse: 0.5, alpha: [0.18, 0.35] }),
     magic: emitter({ looks: [L('k_magic_05', '200,170,255'), L('k_star_04', '170,220,255'), L('k_star_06', '255,200,250')], motion: 'rise', blend: 'lighter', density: 11000, max: 120, size: [10, 30], speed: [24, 60], sway: 30, swayF: 2, life: [0.25, 0.5], spin: [-1, 1], rot0: [0, TAU] }),
-    starfall: emitter({ looks: [L('e_star')], motion: 'fall', density: 26000, max: 40, size: [18, 32], speed: [30, 60], sway: 14, spin: [-1, 1], rot0: [0, TAU], glow: { n: 'k_circle_05', tint: '255,220,120', scale: 2.4, alpha: 0.45 } }),
 
     /* 축하 */
     confetti: emitter({ looks: ['255,120,150', '255,210,90', '120,200,255', '150,230,150', '200,160,255', '255,255,255', '255,170,110'].map((c) => L('k_trace_06', c)), motion: 'fall', density: 6500, max: 240, size: [22, 34], aspect: 1.6, speed: [50, 100], sway: 30, swayF: 1.8, spin: [-6, 6], rot0: [0, TAU], flip: 5, alpha: [0.85, 1] }),
@@ -266,17 +262,31 @@
         },
       };
     },
-    balloons: emitter({ looks: [L('e_balloon'), L('e_balloon', null, 45), L('e_balloon', null, 160), L('e_balloon', null, 210), L('e_balloon', null, 280)], motion: 'rise', fadeTop: 0.05, density: 30000, max: 26, min: 6, size: [34, 58], speed: [30, 55], sway: 12, swayF: 1, alpha: 1 }),
-    hearts: emitter({ looks: [L('e_red_heart'), L('e_pink_heart'), L('e_growing_heart')], motion: 'rise', fadeTop: 0.35, density: 17000, max: 60, size: [20, 34], speed: [26, 52], sway: 18, swayF: 1.4, spin: [-0.4, 0.4], rot0: [-0.3, 0.3] }),
-    lanterns: emitter({ looks: [L('e_red_paper_lantern')], motion: 'rise', fadeTop: 0.12, density: 32000, max: 24, min: 6, size: [22, 44], speed: [14, 30], sway: 8, swayF: 0.6, glow: { n: 'k_circle_05', tint: '255,170,80', scale: 3, alpha: 0.5, flicker: true } }),
-    bubbles: emitter({ looks: [L('k_circle_02', '210,240,255'), L('k_circle_02', '255,215,245'), L('k_circle_02', '220,255,230')], motion: 'rise', fadeTop: 0.08, blend: 'lighter', density: 18000, max: 55, size: [18, 48], speed: [24, 55], sway: 18, swayF: 1.6, alpha: [0.45, 0.75], glow: { n: 'k_circle_05', tint: WHITE, scale: 0.28, alpha: 0.8, dy: -0.22 } }),
-    notes: emitter({ looks: [L('e_musical_note'), L('e_musical_notes')], motion: 'rise', fadeTop: 0.3, density: 20000, max: 40, size: [20, 34], speed: [22, 44], sway: 22, swayF: 1.3, spin: [-0.5, 0.5], rot0: [-0.3, 0.3] }),
+    coins: emitter({ looks: [L('p_coin1')], frames: ['p_coin1', 'p_coin2', 'p_coin3', 'p_coin4', 'p_coin5', 'p_coin6'], fps: 12, motion: 'fall', density: 16000, max: 70, size: [22, 40], speed: [90, 170], sway: 10 }),
+    hearts: emitter({ looks: [L('k_symbol_01', '255,50,100'), L('k_symbol_01', '255,105,150'), L('k_symbol_01', '255,255,255')], motion: 'rise', fadeTop: 0.3, density: 15000, max: 70, size: [44, 80], speed: [26, 52], sway: 18, swayF: 1.4, spin: [-0.3, 0.3], rot0: [-0.25, 0.25] }),
+    bubbles: () => {
+      let W = 1, H = 1, P = [];
+      const mk = (init) => ({ x: rand(0, W), y: init ? rand(H * 0.2, H) : H + 40, s: rand(22, 56), v: rand(24, 55), ph: rand(0, TAU), popAt: rand(-0.05, 0.6) * H, pop: -1 });
+      return {
+        resize(w, h) { W = w; H = h; P = Array.from({ length: Math.max(8, Math.min(45, Math.round((w * h) / 18000))) }, () => mk(true)); },
+        step(dt, t) {
+          for (const p of P) {
+            if (p.pop >= 0) { p.pop += dt * 14; if (p.pop >= 3) Object.assign(p, mk(false)); continue; }
+            p.y -= p.v * dt; p.x += Math.sin(t * 1.6 + p.ph) * 18 * dt;
+            if (p.y < p.popAt) p.pop = 0;
+          }
+        },
+        draw(c) {
+          for (const p of P) {
+            if (p.pop >= 0) blit(c, sprite('p_pop' + (1 + Math.min(2, Math.floor(p.pop)))), p.x, p.y, p.s * 1.1, p.s * 1.1, 0, 1, 1, 0.9);
+            else blit(c, sprite('p_bubble'), p.x, p.y, p.s, p.s, 0, 1, 1, 0.85);
+          }
+        },
+      };
+    },
 
     /* 분위기 */
     embers: emitter({ looks: [L('k_circle_05', '255,190,120'), L('k_circle_05', '255,150,80')], motion: 'rise', blend: 'lighter', density: 9000, max: 150, size: [4, 10], speed: [30, 80], sway: 20, swayF: 3, life: [0.25, 0.5], pulse: 6, glow: { n: 'k_circle_05', tint: '255,110,40', scale: 3.5, alpha: 0.5 } }),
-    butterflies: emitter({ looks: [L('e_butterfly'), L('e_butterfly', null, 120), L('e_butterfly', null, 260)], motion: 'across', band: [0.1, 0.85], density: 40000, max: 14, min: 6, size: [30, 46], speed: [40, 75], sway: 40, swayF: 1.6, flap: 11, rot0: [-0.2, 0.2] }),
-    bats: emitter({ looks: [L('e_bat')], motion: 'across', band: [0.06, 0.5], density: 60000, max: 12, min: 4, size: [36, 60], speed: [70, 120], sway: 22, swayF: 2, flapY: 12 }),
-    ghosts: emitter({ looks: [L('e_ghost')], motion: 'drift', density: 70000, max: 8, min: 3, size: [36, 60], speed: [10, 20], pulse: 0.6, alpha: [0.6, 0.85], rot0: [-0.15, 0.15] }),
     jamo: (() => {
       const make = emitter({ looks: [L('k_circle_05', WHITE)], motion: 'fall', density: 13000, max: 80, size: [14, 30], speed: [25, 55], alpha: 0 });
       return () => {
@@ -464,34 +474,25 @@
   const EFFECT_LIST = [
     { id: 'none', ko: '없음', icon: 'none', group: '' },
     { id: 'snow', ko: '눈', icon: 'k_circle_05', group: '날씨 · 계절' },
-    { id: 'snowflake', ko: '눈송이', icon: 'e_snowflake', group: '날씨 · 계절' },
+    { id: 'snowflake', ko: '눈결정', icon: 't_snowflake7', group: '날씨 · 계절' },
     { id: 'snowstorm', ko: '눈보라', icon: 'k_circle_05', group: '날씨 · 계절' },
-    { id: 'rain', ko: '비', icon: 'k_trace_07', group: '날씨 · 계절' },
+    { id: 'rain', ko: '비', icon: 'p_rain', group: '날씨 · 계절' },
     { id: 'lightning', ko: '번개', icon: 'k_spark_05', group: '날씨 · 계절' },
     { id: 'fog', ko: '안개', icon: 'k_smoke_04', group: '날씨 · 계절' },
-    { id: 'petals', ko: '벚꽃', icon: 'e_cherry_blossom', group: '날씨 · 계절' },
-    { id: 'leaves', ko: '낙엽', icon: 'e_maple_leaf', group: '날씨 · 계절' },
-    { id: 'flowers', ko: '꽃비', icon: 'e_tulip', group: '날씨 · 계절' },
-    { id: 'clover', ko: '네잎클로버', icon: 'e_four_leaf_clover', group: '날씨 · 계절' },
+    { id: 'petals', ko: '벚꽃잎', icon: 't_blossom', group: '날씨 · 계절' },
     { id: 'sparkle', ko: '반짝이', icon: 'k_star_06', group: '반짝임' },
     { id: 'stars', ko: '별빛', icon: 'k_star_01', group: '반짝임' },
     { id: 'meteor', ko: '유성우', icon: 'k_flare_01', group: '반짝임' },
-    { id: 'starfall', ko: '별똥', icon: 'e_star', group: '반짝임' },
     { id: 'fireflies', ko: '반딧불', icon: 'k_circle_05', group: '반짝임' },
     { id: 'dust', ko: '먼지빛', icon: 'k_circle_05', group: '반짝임' },
     { id: 'bokeh', ko: '보케', icon: 'k_light_01', group: '반짝임' },
     { id: 'magic', ko: '마법', icon: 'k_magic_05', group: '반짝임' },
     { id: 'confetti', ko: '꽃가루', icon: 'k_trace_06', group: '축하' },
     { id: 'fireworks', ko: '불꽃놀이', icon: 'k_star_08', group: '축하' },
-    { id: 'balloons', ko: '풍선', icon: 'e_balloon', group: '축하' },
-    { id: 'hearts', ko: '하트', icon: 'e_red_heart', group: '축하' },
-    { id: 'lanterns', ko: '풍등', icon: 'e_red_paper_lantern', group: '축하' },
-    { id: 'bubbles', ko: '비눗방울', icon: 'k_circle_02', group: '축하' },
-    { id: 'notes', ko: '음표', icon: 'e_musical_notes', group: '축하' },
+    { id: 'coins', ko: '동전비', icon: 'p_coin1', group: '축하' },
+    { id: 'hearts', ko: '하트', icon: 'k_symbol_01', group: '축하' },
+    { id: 'bubbles', ko: '비눗방울', icon: 'p_bubble', group: '축하' },
     { id: 'embers', ko: '불씨', icon: 'k_circle_05', group: '분위기' },
-    { id: 'butterflies', ko: '나비', icon: 'e_butterfly', group: '분위기' },
-    { id: 'bats', ko: '박쥐', icon: 'e_bat', group: '분위기' },
-    { id: 'ghosts', ko: '유령', icon: 'e_ghost', group: '분위기' },
     { id: 'jamo', ko: '한글', icon: 'text:ㄱ', group: '분위기' },
     { id: 'film', ko: '필름', icon: 'k_scratch_01', group: '분위기' },
   ];

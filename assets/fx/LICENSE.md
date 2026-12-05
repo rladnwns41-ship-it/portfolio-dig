@@ -6,14 +6,19 @@
 - 원본: https://github.com/Calinou/kenney-particle-pack
 - 변경: 크기 축소, 흰색+투명 형태로 정리 (색은 코드에서 입힘)
 
-## e_*.png — Microsoft Fluent Emoji (3D)
-- 제작: Microsoft Corporation
-- 원본: https://github.com/microsoft/fluentui-emoji
-- 변경: 96px로 축소
+## t_*.png — three.js 예제 텍스처 (examples/textures/sprites)
+- 원본: https://github.com/mrdoob/three.js
+- 라이선스: MIT — Copyright © 2010-2026 three.js authors
+- 변경: 검은 배경을 투명으로 변환
 
-MIT License
+## p_*.png — PixiJS particle-emitter 예제 이미지 (docs/examples/images)
+- 원본: https://github.com/pixijs-userland/particle-emitter
+- 라이선스: MIT — Copyright (c) 2015 CloudKid
+- 변경: 스프라이트시트를 프레임별 파일로 분리, 빗줄기 세로로 회전
 
-Copyright (c) Microsoft Corporation.
+---
+
+MIT License (three.js, PixiJS particle-emitter 공통 조건)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -22,13 +27,13 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

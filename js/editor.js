@@ -132,9 +132,9 @@ body.dig-edit [data-edit]:hover,body.dig-edit [data-edit-work]:hover,body.dig-ed
           const b = h('button', 'dge-fx' + (e.id === values[f.name] ? ' on' : ''));
           b.type = 'button';
           const ic = h('i');
-          if (e.icon && /^[ke]_/.test(e.icon) && DD.ASSET_BASE) {
+          if (e.icon && /^[ktp]_/.test(e.icon) && DD.ASSET_BASE) {
             const im = document.createElement('img'); im.src = DD.ASSET_BASE + e.icon + '.png'; im.alt = '';
-            if (e.icon[0] === 'e') im.className = 'emo';
+            if (['t_blossom', 'p_bubble', 'p_coin1'].includes(e.icon)) im.className = 'emo';
             ic.appendChild(im);
           } else ic.textContent = e.icon === 'none' ? '○' : String(e.icon || '').replace('text:', '');
           b.append(ic, h('span', '', e.ko));
