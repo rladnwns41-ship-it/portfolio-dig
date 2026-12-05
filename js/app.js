@@ -92,7 +92,7 @@ class Component extends DCLogic {
 
   _ddItems() {
     return (this.state.doodles || []).map(u => ({
-      key: 'u:' + u.id, id: u.id, effect: 'none',
+      key: 'u:' + u.id, id: u.id, effect: u.effect || 'none',
       name: u.title || '', desc: u.desc || '', image: u.image || '', link: u.link || '',
     }));
   }
@@ -216,12 +216,13 @@ class Component extends DCLogic {
       { name: 'desc', label: '설명', type: 'textarea', value: d.desc || '' },
       { name: 'image', label: '사진', type: 'image', value: d.image || '', required: true },
       { name: 'link', label: '링크 (선택 · 아래에 "링크 열기" 버튼)', value: d.link || '' },
+      { name: 'effect', label: '애니메이션 효과', type: 'effect', imageField: 'image', value: d.effect || 'none' },
     ];
   }
 
   _openDoodle(id) {
     const E = window.DigEditor;
-    const pack = (v) => ({ title: v.title.trim(), desc: v.desc.trim(), image: v.image || '', link: v.link.trim(), effect: 'none' });
+    const pack = (v) => ({ title: v.title.trim(), desc: v.desc.trim(), image: v.image || '', link: v.link.trim(), effect: v.effect || 'none' });
     if (id === 'new') {
       E.open({
         title: '새 두들 추가',

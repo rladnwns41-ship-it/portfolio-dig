@@ -26,12 +26,25 @@
 .dge-btn.del{flex:0 0 auto;color:#ff8080;border-color:rgba(255,80,80,.35)}
 .dge-btn:disabled{opacity:.5;cursor:default}
 .dge-msg{font-size:12px;color:#9ad;margin-top:12px;min-height:16px}
+.dge-fx-prev{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.12);background:#16161a}
+.dge-fx-host{position:absolute;inset:0}
+.dge-fx-prev .dd-canvas{display:block;width:100%;height:100%}
+.dge-fx-now{position:absolute;left:12px;top:12px;padding:5px 11px;border-radius:100px;background:rgba(0,0,0,.5);backdrop-filter:blur(8px);font-size:11px;color:#fff;pointer-events:none}
+.dge-fx-group{font-size:10px;letter-spacing:.18em;color:#666;margin:14px 0 8px}
+.dge-fx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+.dge-fx{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 9px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.02);color:#bbb;font:inherit;font-size:11px;cursor:pointer;transition:border-color .2s,background .2s}
+.dge-fx:hover{border-color:rgba(255,255,255,.35);color:#fff}
+.dge-fx.on{background:#f5f5f5;border-color:#f5f5f5;color:#0a0a0a}
+.dge-fx i{font-style:normal;font-size:15px;line-height:22px;height:22px;width:22px;display:flex;align-items:center;justify-content:center}
+.dge-fx i img{width:22px;height:22px;object-fit:contain}
+.dge-fx.on i img{filter:invert(1)}
+.dge-fx.on i img.emo{filter:none}
 .dge-mini{padding:6px 10px;border-radius:100px;border:1px solid rgba(255,255,255,.15);background:transparent;color:#aaa;font:inherit;font-size:11px;cursor:pointer;align-self:flex-start}
 body.dig-edit [data-edit],body.dig-edit [data-edit-work],body.dig-edit [data-edit-doodle],body.dig-edit [data-edit-list],body.dig-edit [data-edit-link]{outline:1px dashed rgba(255,214,90,.55);outline-offset:4px;cursor:pointer!important;border-radius:6px}
 body.dig-edit [data-edit]:hover,body.dig-edit [data-edit-work]:hover,body.dig-edit [data-edit-doodle]:hover,body.dig-edit [data-edit-list]:hover,body.dig-edit [data-edit-link]:hover{outline:2px solid #ffd65a;background-color:rgba(255,214,90,.06)}
 `;
 
-  let styleEl = null, ov = null, onKey = null;
+  let styleEl = null, ov = null, onKey = null, cleanups = [];
 
   function ensureStyle() {
     if (styleEl) return;
@@ -48,6 +61,8 @@ body.dig-edit [data-edit]:hover,body.dig-edit [data-edit-work]:hover,body.dig-ed
   }
 
   function close() {
+    cleanups.forEach((fn) => { try { fn(); } catch (e) { /* ignore */ } });
+    cleanups = [];
     if (ov) { ov.remove(); ov = null; }
     if (onKey) { document.removeEventListener('keydown', onKey); onKey = null; }
   }
@@ -57,6 +72,8 @@ body.dig-edit [data-edit]:hover,body.dig-edit [data-edit-work]:hover,body.dig-ed
     ensureStyle();
     close();
     const values = {};
+    const watchers = [];
+    const changed = () => watchers.forEach((fn) => fn());
     ov = h('div', 'dge-ov');
     const panel = h('div', 'dge-panel');
     panel.appendChild(h('div', 'dge-title', opts.title || '수정'));
@@ -87,6 +104,49 @@ body.dig-edit [data-edit]:hover,body.dig-edit [data-edit-work]:hover,body.dig-ed
           box.appendChild(b);
         });
         wrap.appendChild(box);
+      } else if (f.type === 'effect') {
+        const DD = window.DigDoodle;
+        const prev = h('div', 'dge-fx-prev');
+        const host = h('div', 'dge-fx-host');
+        const now = h('div', 'dge-fx-now');
+        prev.append(host, now);
+        wrap.appendChild(prev);
+        let stage = null;
+        const list = (DD && DD.EFFECT_LIST) || [];
+        const nameOf = (id) => (list.find((e) => e.id === id) || { ko: id }).ko;
+        const refresh = () => {
+          now.textContent = '미리보기 · ' + nameOf(values[f.name] || 'none');
+          if (!DD) return;
+          if (!stage) { stage = DD.createStage(host); cleanups.push(() => stage.destroy()); }
+          const img = f.imageField ? values[f.imageField] : '';
+          stage.set({ key: 'preview', image: img || '', effect: values[f.name] || 'none' });
+        };
+        let group = null, grid = null;
+        const btns = [];
+        list.forEach((e) => {
+          if (e.group !== group) {
+            group = e.group;
+            if (group) wrap.appendChild(h('div', 'dge-fx-group', group));
+            grid = h('div', 'dge-fx-grid'); wrap.appendChild(grid);
+          }
+          const b = h('button', 'dge-fx' + (e.id === values[f.name] ? ' on' : ''));
+          b.type = 'button';
+          const ic = h('i');
+          if (e.icon && /^[ke]_/.test(e.icon) && DD.ASSET_BASE) {
+            const im = document.createElement('img'); im.src = DD.ASSET_BASE + e.icon + '.png'; im.alt = '';
+            if (e.icon[0] === 'e') im.className = 'emo';
+            ic.appendChild(im);
+          } else ic.textContent = e.icon === 'none' ? '○' : String(e.icon || '').replace('text:', '');
+          b.append(ic, h('span', '', e.ko));
+          b.addEventListener('click', () => {
+            values[f.name] = e.id;
+            btns.forEach((x) => x.classList.remove('on')); b.classList.add('on');
+            refresh();
+          });
+          btns.push(b); grid.appendChild(b);
+        });
+        watchers.push(refresh);
+        requestAnimationFrame(refresh);
       } else if (f.type === 'image') {
         const img = h('img', 'dge-img');
         const sync = () => { img.style.display = values[f.name] ? '' : 'none'; if (values[f.name]) img.src = values[f.name]; };
@@ -102,17 +162,17 @@ body.dig-edit [data-edit]:hover,body.dig-edit [data-edit-work]:hover,body.dig-ed
           const shrink = window.DigDoodle && window.DigDoodle.compressImage;
           if (!shrink) { msg.textContent = '사진 도구를 불러오지 못했어요.'; return; }
           shrink(fl).then((url) => {
-            values[f.name] = url; url_.value = ''; sync();
+            values[f.name] = url; url_.value = ''; sync(); changed();
             msg.textContent = '사진 준비 완료 · ' + Math.round(url.length / 1024) + 'KB';
           }).catch((err) => { msg.textContent = err.message; });
         });
         const url_ = h('input', 'dge-in');
         url_.placeholder = '또는 이미지 주소 (https://...)';
         if (/^https?:/.test(values[f.name])) url_.value = values[f.name];
-        url_.addEventListener('input', () => { values[f.name] = url_.value.trim(); sync(); });
+        url_.addEventListener('input', () => { values[f.name] = url_.value.trim(); sync(); changed(); });
         const rm = h('button', 'dge-mini', '사진 빼기');
         rm.type = 'button';
-        rm.addEventListener('click', () => { values[f.name] = ''; url_.value = ''; sync(); });
+        rm.addEventListener('click', () => { values[f.name] = ''; url_.value = ''; sync(); changed(); });
         wrap.append(img, file, url_);
         if (!f.required) wrap.appendChild(rm);
         sync();
