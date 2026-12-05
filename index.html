@@ -32,7 +32,7 @@
     <sc-for list="{{ notices }}" as="ntc" hint-placeholder-count="1">
       <div class="p7" data-layout="pointer-events:auto; display:flex; align-items:flex-start; gap:16px; padding:16px 20px; border-radius:16px; background:rgba(20,20,22,0.75); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,0.1); box-shadow:0 20px 50px rgba(0,0,0,0.4); animation:fadeUp .6s cubic-bezier(.22,.61,.36,1);">
         <span class="p8" data-layout="flex-shrink:0; margin-top:2px; font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:0.2em; color:#0a0a0a; background:#f5f5f5; padding:3px 8px; border-radius:100px;">공지</span>
-        <div class="p9">
+        <div class="p9" data-edit-notice="{{ ntc.id }}">
           <div class="p10">{{ ntc.text }}</div>
           <div class="p11">{{ ntc.date }}</div>
         </div>
@@ -53,64 +53,17 @@
         <div class="p17">Admin</div>
         <a href="#" sc-camel-on-click="{{ closeAdmin }}" class="p18">닫기 ↗</a>
       </div>
-      <h2 class="p19">공지 관리</h2>
+      <h2 class="p19">관리자 로그인</h2>
 
-      <sc-if value="{{ notAuthed }}" hint-placeholder-val="{{ true }}">
-        <div class="p20">
-          <input type="email" value="{{ emailVal }}" sc-camel-on-input="{{ onEmail }}" placeholder="관리자 이메일" class="p21" data-layout="width:100%; padding:16px 18px; border-radius:14px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); color:#f5f5f5; font-family:inherit; font-size:15px; outline:none;">
-          <input type="password" value="{{ pwVal }}" sc-camel-on-input="{{ onPw }}" sc-camel-on-key-down="{{ onPwKey }}" placeholder="비밀번호" class="p22" data-layout="width:100%; padding:16px 18px; border-radius:14px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); color:#f5f5f5; font-family:inherit; font-size:15px; outline:none;">
-          <button sc-camel-on-click="{{ doLogin }}" style-hover="opacity:0.85;" class="p23" data-layout="margin-top:6px; padding:16px; border-radius:14px; background:#f5f5f5; color:#0a0a0a; border:none; font-family:inherit; font-size:14px; font-weight:600; letter-spacing:0.02em; cursor:pointer; transition:opacity .3s;">로그인</button>
-          <sc-if value="{{ hasError }}" hint-placeholder-val="{{ false }}">
-            <div class="p24">{{ errorMsg }}</div>
-          </sc-if>
-        </div>
-      </sc-if>
-
-      <sc-if value="{{ authed }}" hint-placeholder-val="{{ false }}">
-        <div class="p25">
-          <textarea value="{{ draftVal }}" sc-camel-on-input="{{ onDraft }}" placeholder="공지 내용을 입력하세요" rows="4" class="p26" data-layout="width:100%; padding:16px 18px; border-radius:14px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); color:#f5f5f5; font-family:inherit; font-size:15px; line-height:1.6; outline:none; resize:vertical;"></textarea>
-          <button sc-camel-on-click="{{ postNotice }}" style-hover="opacity:0.85;" class="p27" data-layout="padding:16px; border-radius:14px; background:#f5f5f5; color:#0a0a0a; border:none; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:opacity .3s;">공지 올리기</button>
-          <div class="p28"></div>
-          <div class="p29">올라간 공지 · {{ noticeCount }}</div>
-          <sc-for list="{{ notices }}" as="ntc" hint-placeholder-count="1">
-            <div class="p30" data-layout="display:flex; gap:14px; align-items:flex-start; padding:14px 16px; border-radius:14px; background:rgba(255,255,255,0.03);">
-              <div class="p31">
-                <div class="p32">{{ ntc.text }}</div>
-                <div class="p33">{{ ntc.date }}</div>
-              </div>
-              <button sc-camel-on-click="{{ ntc.remove }}" style-hover="background:#ff5050; border-color:#ff5050; color:#fff;" class="p34" data-layout="flex-shrink:0; background:transparent; border:1px solid rgba(255,255,255,0.15); color:#aaa; font-size:11px; padding:6px 12px; border-radius:100px; cursor:pointer;">삭제</button>
-            </div>
-          </sc-for>
-          <div class="p35"></div>
-          <div class="p36">작품 공개 관리</div>
-          <sc-for list="{{ workAdmin }}" as="wa" hint-placeholder-count="3">
-            <div class="p37" data-layout="display:flex; gap:12px; align-items:center; padding:12px 16px; border-radius:14px; background:rgba(255,255,255,0.03);">
-              <div class="p38">{{ wa.title }}</div>
-              <span style="{{ wa.stateStyle }}">{{ wa.stateLabel }}</span>
-              <button sc-camel-on-click="{{ wa.toggle }}" style="{{ wa.btnStyle }}">{{ wa.btnLabel }}</button>
-              <button sc-camel-on-click="{{ wa.remove }}" style="{{ wa.delStyle }}">삭제</button>
-            </div>
-          </sc-for>
-
-          <div class="p39"></div>
-          <div class="p40">새 작품 추가</div>
-          <div class="p41" data-layout="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-            <input value="{{ nwTitle }}" sc-camel-on-input="{{ onNwTitle }}" placeholder="제목 *" class="p42" data-layout="padding:12px 14px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); color:#f5f5f5; font-family:inherit; font-size:13px; outline:none;">
-            <input value="{{ nwYear }}" sc-camel-on-input="{{ onNwYear }}" placeholder="연도" class="p43" data-layout="padding:12px 14px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); color:#f5f5f5; font-family:inherit; font-size:13px; outline:none;">
-            <input value="{{ nwTag }}" sc-camel-on-input="{{ onNwTag }}" placeholder="태그 (예: 3D · Multi)" class="p44" data-layout="padding:12px 14px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); color:#f5f5f5; font-family:inherit; font-size:13px; outline:none;">
-            <input value="{{ nwStack }}" sc-camel-on-input="{{ onNwStack }}" placeholder="스택" class="p45" data-layout="padding:12px 14px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); color:#f5f5f5; font-family:inherit; font-size:13px; outline:none;">
-          </div>
-          <input value="{{ nwHref }}" sc-camel-on-input="{{ onNwHref }}" placeholder="링크 *" class="p46" data-layout="width:100%; padding:12px 14px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); color:#f5f5f5; font-family:inherit; font-size:13px; outline:none;">
-          <input value="{{ nwDesc }}" sc-camel-on-input="{{ onNwDesc }}" placeholder="설명" class="p47" data-layout="width:100%; padding:12px 14px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); color:#f5f5f5; font-family:inherit; font-size:13px; outline:none;">
-          <button sc-camel-on-click="{{ addWork }}" style-hover="opacity:0.85;" class="p48" data-layout="padding:14px; border-radius:14px; background:#f5f5f5; color:#0a0a0a; border:none; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:opacity .3s;">작품 추가</button>
-
-          <div class="p39"></div>
-          <div class="edit-admin-note">로그인됐으면 <b>닫기</b>를 누르고 사이트로 가세요. 글자·사진·링크를 누르면 바로 수정되고, ＋ 버튼으로 카드·두들을 추가할 수 있어요.</div>
-          <button sc-camel-on-click="{{ closeAdmin }}" style-hover="opacity:0.85;" class="p48">사이트에서 편집하기 →</button>
-
-          <button sc-camel-on-click="{{ doLogout }}" style-hover="color:#f5f5f5;" class="p49" data-layout="margin-top:8px; padding:12px; border-radius:14px; background:transparent; border:1px solid rgba(255,255,255,0.12); color:#888; font-family:inherit; font-size:13px; cursor:pointer;">로그아웃</button>
-        </div>
-      </sc-if>
+      <div class="p20">
+        <input type="email" value="{{ emailVal }}" sc-camel-on-input="{{ onEmail }}" placeholder="관리자 이메일" class="p21">
+        <input type="password" value="{{ pwVal }}" sc-camel-on-input="{{ onPw }}" sc-camel-on-key-down="{{ onPwKey }}" placeholder="비밀번호" class="p22">
+        <button sc-camel-on-click="{{ doLogin }}" style-hover="opacity:0.85;" class="p23">{{ loginLabel }}</button>
+        <sc-if value="{{ hasError }}" hint-placeholder-val="{{ false }}">
+          <div class="p24">{{ errorMsg }}</div>
+        </sc-if>
+        <div class="edit-admin-note">로그인하면 바로 사이트로 돌아가요. 공지·글자·사진·링크·카드·두들은 사이트에서 누르거나 ＋ 버튼으로 수정해요.</div>
+      </div>
     </div>
   </div>
 </sc-if>
@@ -403,6 +356,7 @@
 <sc-if value="{{ showEditBar }}" hint-placeholder-val="{{ false }}">
 <div class="edit-bar">
   <span class="edit-bar-hint">{{ editHint }}</span>
+  <button sc-camel-on-click="{{ addNotice }}" class="edit-bar-btn add">＋ 공지</button>
   <button sc-camel-on-click="{{ toggleEdit }}" class="edit-bar-btn main">{{ editToggleLabel }}</button>
   <button sc-camel-on-click="{{ editLogout }}" class="edit-bar-btn">로그아웃</button>
 </div>

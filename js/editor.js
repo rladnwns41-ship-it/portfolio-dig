@@ -40,8 +40,8 @@
 .dge-fx.on i img{filter:invert(1)}
 .dge-fx.on i img.emo{filter:none}
 .dge-mini{padding:6px 10px;border-radius:100px;border:1px solid rgba(255,255,255,.15);background:transparent;color:#aaa;font:inherit;font-size:11px;cursor:pointer;align-self:flex-start}
-body.dig-edit [data-edit],body.dig-edit [data-edit-work],body.dig-edit [data-edit-doodle],body.dig-edit [data-edit-list],body.dig-edit [data-edit-link]{outline:1px dashed rgba(255,214,90,.55);outline-offset:4px;cursor:pointer!important;border-radius:6px}
-body.dig-edit [data-edit]:hover,body.dig-edit [data-edit-work]:hover,body.dig-edit [data-edit-doodle]:hover,body.dig-edit [data-edit-list]:hover,body.dig-edit [data-edit-link]:hover{outline:2px solid #ffd65a;background-color:rgba(255,214,90,.06)}
+body.dig-edit [data-edit],body.dig-edit [data-edit-work],body.dig-edit [data-edit-doodle],body.dig-edit [data-edit-list],body.dig-edit [data-edit-link],body.dig-edit [data-edit-notice]{outline:1px dashed rgba(255,214,90,.55);outline-offset:4px;cursor:pointer!important;border-radius:6px}
+body.dig-edit [data-edit]:hover,body.dig-edit [data-edit-work]:hover,body.dig-edit [data-edit-doodle]:hover,body.dig-edit [data-edit-list]:hover,body.dig-edit [data-edit-link]:hover,body.dig-edit [data-edit-notice]:hover{outline:2px solid #ffd65a;background-color:rgba(255,214,90,.06)}
 `;
 
   let styleEl = null, ov = null, onKey = null, cleanups = [];
