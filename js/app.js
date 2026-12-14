@@ -7,9 +7,9 @@ class Component extends DCLogic {
     lang: 'ko', expanded: false, mounted: false,
     isAdmin: false, authed: false, loaded: false,
     notices: [], dismissed: {},
-    email: '', pw: '', draft: '', error: '',
+    email: '', pw: '', error: '',
     workOff: {}, workClicks: {}, archiveAll: false, toast: '',
-    extra: [], nwTitle: '', nwTag: '', nwStack: '', nwYear: '', nwHref: '', nwDesc: '',
+    extra: [],
     ddSel: 0, doodles: [],
     content: { text: {}, lists: {} }, workEdits: {}, editOn: true,
   };
@@ -33,7 +33,10 @@ class Component extends DCLogic {
       this._fb = firebase.apps && firebase.apps.length ? firebase.app() : firebase.initializeApp(cfg);
       this._db = firebase.firestore();
       this._auth = firebase.auth();
-      this._auth.onAuthStateChanged(u => this.setState({ authed: !!u }));
+      this._auth.onAuthStateChanged(u => {
+        this.setState({ authed: !!u });
+        if (u && this.state.isAdmin) this._goSite();
+      });
       this._db.collection('announcements').orderBy('createdAt', 'desc').onSnapshot(snap => {
         const notices = snap.docs.map(d => {
           const v = d.data();
@@ -152,7 +155,37 @@ class Component extends DCLogic {
     } else if (d.editList) {
       const [name, idx] = d.editList.split(':');
       this._openListItem(name, Number(idx));
+    } else if (d.editNotice) {
+      this._openNotice(d.editNotice);
     }
+  }
+
+  _openNotice(id) {
+    const E = window.DigEditor;
+    const col = () => this._needDb().collection('announcements');
+    if (id === 'new') {
+      E.open({
+        title: '새 공지',
+        fields: [{ name: 'text', label: '공지 내용', type: 'textarea', value: '', required: true }],
+        saveLabel: '공지 올리기',
+        onSave: (v) => col().add({ text: v.text.trim(), createdAt: this._fv().serverTimestamp() }),
+      });
+      return;
+    }
+    const n = (this.state.notices || []).find(x => x.id === id);
+    if (!n) return;
+    E.open({
+      title: '공지 수정',
+      fields: [{ name: 'text', label: '공지 내용', type: 'textarea', value: n.text, required: true }],
+      onSave: (v) => col().doc(id).set({ text: v.text.trim() }, { merge: true }),
+      deleteLabel: '공지 삭제',
+      onDelete: () => col().doc(id).delete(),
+    });
+  }
+
+  _goSite() {
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+    this.setState({ isAdmin: false, error: '' });
   }
 
   _workFields(w) {
@@ -164,7 +197,18 @@ class Component extends DCLogic {
       { name: 'href', label: '링크', value: w.href && w.href !== '#' ? w.href : '', required: true },
       { name: 'desc', label: '설명', type: 'textarea', value: w.desc || '' },
       { name: 'image', label: '카드 사진 (선택)', type: 'image', value: w.image || '' },
+      { name: 'state', label: '공개 상태', type: 'chips', value: (this.state.workOff || {})[w.clickKey] ? 'off' : 'on',
+        options: [{ id: 'on', label: '활성' }, { id: 'off', label: '비활성' }] },
     ];
+  }
+
+  _saveWorkState(key, title, state) {
+    const was = !!(this.state.workOff || {})[key];
+    const off = state === 'off';
+    if (!key || was === off) return Promise.resolve();
+    return this._needDb().collection('workStates').doc(key).set({
+      disabled: off, title, updatedAt: this._fv().serverTimestamp(),
+    }, { merge: true });
   }
 
   _openWork(editId) {
@@ -175,12 +219,14 @@ class Component extends DCLogic {
         title: '새 카드 추가',
         fields: this._workFields({ year: String(new Date().getFullYear()) }),
         saveLabel: '카드 추가',
-        onSave: (v) => this._needDb().collection('works').add({
-          title: v.title.trim(), tag: v.tag.trim() || 'Project', stack: v.stack.trim(), year: v.year.trim(),
-          href: v.href.trim(), desc: v.desc.trim(), image: v.image || '',
-          key: v.title.trim().toLowerCase().replace(/[^a-z0-9\uac00-\ud7a3]+/g, '-') + '-' + Date.now().toString(36),
-          createdAt: this._fv().serverTimestamp(),
-        }),
+        onSave: (v) => {
+          const key = v.title.trim().toLowerCase().replace(/[^a-z0-9\uac00-\ud7a3]+/g, '-') + '-' + Date.now().toString(36);
+          return this._needDb().collection('works').add({
+            title: v.title.trim(), tag: v.tag.trim() || 'Project', stack: v.stack.trim(), year: v.year.trim(),
+            href: v.href.trim(), desc: v.desc.trim(), image: v.image || '', key,
+            createdAt: this._fv().serverTimestamp(),
+          }).then(() => this._saveWorkState(key, v.title.trim(), v.state));
+        },
       });
       return;
     }
@@ -192,7 +238,7 @@ class Component extends DCLogic {
       E.open({
         title: '카드 수정',
         fields: this._workFields(w),
-        onSave: (v) => ref().set(clean(v), { merge: true }),
+        onSave: (v) => ref().set(clean(v), { merge: true }).then(() => this._saveWorkState(w.clickKey, w.title, v.state)),
         onReset: () => ref().delete(),
         deleteLabel: '카드 삭제',
         onDelete: () => ref().set({ hidden: true }, { merge: true }),
@@ -203,7 +249,7 @@ class Component extends DCLogic {
       E.open({
         title: '카드 수정',
         fields: this._workFields(w),
-        onSave: (v) => ref().set({ ...clean(v), key: w.clickKey }, { merge: true }),
+        onSave: (v) => ref().set({ ...clean(v), key: w.clickKey }, { merge: true }).then(() => this._saveWorkState(w.clickKey, w.title, v.state)),
         deleteLabel: '카드 삭제',
         onDelete: () => ref().delete(),
       });
@@ -334,7 +380,9 @@ class Component extends DCLogic {
   syncRoute() {
     const h = (location.hash || '').toLowerCase();
     const p = (location.pathname || '').toLowerCase();
-    this.setState({ isAdmin: h.includes('auth-admin') || p.includes('auth-admin') });
+    const isAdmin = h.includes('auth-admin') || p.includes('auth-admin');
+    if (isAdmin && this._auth && this._auth.currentUser) { this._goSite(); return; }
+    this.setState({ isAdmin });
   }
 
   _login() {
@@ -343,7 +391,7 @@ class Component extends DCLogic {
     if (!email || !pw) { this.setState({ error: '이메일과 비밀번호를 입력하세요.' }); return; }
     this.setState({ error: '' });
     this._auth.signInWithEmailAndPassword(email.trim(), pw)
-      .then(() => this.setState({ pw: '', error: '' }))
+      .then(() => { this.setState({ pw: '', error: '' }); this._goSite(); })
       .catch(err => this.setState({ error: '로그인 실패: ' + (err.code || err.message) }));
   }
 
@@ -382,7 +430,7 @@ class Component extends DCLogic {
     // 편집 모드: 표시된 요소를 누르면 수정 팝업
     this._onEditClick = (e) => {
       if (!this._editing()) return;
-      const t = e.target && e.target.closest && e.target.closest('[data-edit],[data-edit-work],[data-edit-doodle],[data-edit-list],[data-edit-link]');
+      const t = e.target && e.target.closest && e.target.closest('[data-edit],[data-edit-work],[data-edit-doodle],[data-edit-list],[data-edit-link],[data-edit-notice]');
       if (!t || t.closest('.dge-ov')) return;
       e.preventDefault();
       e.stopPropagation();
@@ -784,6 +832,7 @@ class Component extends DCLogic {
       addDoodle: () => this._openDoodle('new'),
       addTimeline: () => this._openListItem('timeline', -1),
       addStackCat: () => this._openListItem('stackCats', -1),
+      addNotice: () => this._openNotice('new'),
 
       doodleStageRef: this.doodleStageRef,
       doodleFlowRef: this.doodleFlowRef,
@@ -876,74 +925,18 @@ class Component extends DCLogic {
       loaderBarRef: this.loaderBarRef = this.loaderBarRef || React.createRef(),
       loaderPctRef: this.loaderPctRef = this.loaderPctRef || React.createRef(),
 
-      // notices (public banner) — hide dismissed
+      // notices (public banner) — hide dismissed (편집 중엔 전부 보임)
       notices: this.state.notices
-        .filter(n => !this.state.dismissed[n.id])
+        .filter(n => editing || !this.state.dismissed[n.id])
         .map(n => ({
           ...n,
           dismiss: () => this.setState(s => ({ dismissed: { ...s.dismissed, [n.id]: true } })),
-          remove: () => { if (this._db) this._db.collection('announcements').doc(n.id).delete(); },
         })),
-      hasNotices: this.state.notices.filter(n => !this.state.dismissed[n.id]).length > 0,
-      noticeCount: String(this.state.notices.length).padStart(2, '0'),
+      hasNotices: this.state.notices.filter(n => editing || !this.state.dismissed[n.id]).length > 0,
 
       // toast
       hasToast: !!this.state.toast,
       toastMsg: this.state.toast,
-
-      // admin — work visibility
-      nwTitle: this.state.nwTitle, nwTag: this.state.nwTag, nwStack: this.state.nwStack,
-      nwYear: this.state.nwYear, nwHref: this.state.nwHref, nwDesc: this.state.nwDesc,
-      onNwTitle: (e) => this.setState({ nwTitle: e.target.value }),
-      onNwTag: (e) => this.setState({ nwTag: e.target.value }),
-      onNwStack: (e) => this.setState({ nwStack: e.target.value }),
-      onNwYear: (e) => this.setState({ nwYear: e.target.value }),
-      onNwHref: (e) => this.setState({ nwHref: e.target.value }),
-      onNwDesc: (e) => this.setState({ nwDesc: e.target.value }),
-      addWork: () => {
-        const title = (this.state.nwTitle || '').trim();
-        const href = (this.state.nwHref || '').trim();
-        if (!this._db) { this.setState({ error: 'Firebase 연결 대기 중입니다.' }); return; }
-        if (!title || !href) { this.setState({ error: '제목과 링크는 필수입니다.' }); return; }
-        this._db.collection('works').add({
-          title,
-          href,
-          tag: (this.state.nwTag || '').trim() || 'Project',
-          stack: (this.state.nwStack || '').trim(),
-          year: (this.state.nwYear || '').trim() || String(new Date().getFullYear()),
-          desc: (this.state.nwDesc || '').trim(),
-          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-        }).then(() => this.setState({ nwTitle: '', nwTag: '', nwStack: '', nwYear: '', nwHref: '', nwDesc: '', error: '' }))
-          .catch(err => this.setState({ error: '작품 추가 실패: ' + err.message }));
-      },
-
-      workAdmin: workTitles.map((w) => {
-        const k = w.clickKey;
-        const off = !!workOff[k];
-        return {
-          title: w.title,
-          stateLabel: off ? '비활성' : '활성',
-          stateStyle: off
-            ? 'flex-shrink:0; font-family:\'JetBrains Mono\',monospace; font-size:9px; letter-spacing:0.18em; padding:3px 8px; border-radius:100px; background:rgba(255,80,80,0.15); color:#ff8080;'
-            : 'flex-shrink:0; font-family:\'JetBrains Mono\',monospace; font-size:9px; letter-spacing:0.18em; padding:3px 8px; border-radius:100px; background:rgba(80,220,140,0.15); color:#6ee7a8;',
-          btnLabel: off ? '활성화' : '비활성화',
-          delStyle: w.isExtra
-            ? 'flex-shrink:0; background:transparent; border:1px solid rgba(255,255,255,0.15); color:#888; font-family:inherit; font-size:11px; padding:6px 10px; border-radius:100px; cursor:pointer;'
-            : 'display:none;',
-          remove: () => { if (this._db && w.isExtra && w.id) this._db.collection('works').doc(w.id).delete(); },
-          btnStyle: off
-            ? 'flex-shrink:0; background:transparent; border:1px solid rgba(110,231,168,0.4); color:#6ee7a8; font-family:inherit; font-size:11px; padding:6px 12px; border-radius:100px; cursor:pointer;'
-            : 'flex-shrink:0; background:transparent; border:1px solid rgba(255,255,255,0.15); color:#aaa; font-family:inherit; font-size:11px; padding:6px 12px; border-radius:100px; cursor:pointer;',
-          toggle: () => {
-            if (!this._db) { this.setState({ error: 'Firebase 연결 대기 중입니다.' }); return; }
-            this._db.collection('workStates').doc(k).set({
-              disabled: !off,
-              title: w.title,
-              updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-            }, { merge: true }).catch(err => this.setState({ error: '작품 상태 변경 실패: ' + err.message }));
-          },
-        };
-      }),
 
       // admin
       isAdmin: this.state.isAdmin,
@@ -953,21 +946,12 @@ class Component extends DCLogic {
       errorMsg: this.state.error,
       emailVal: this.state.email,
       pwVal: this.state.pw,
-      draftVal: this.state.draft,
       onEmail: (e) => this.setState({ email: e.target.value }),
       onPw: (e) => this.setState({ pw: e.target.value }),
       onPwKey: (e) => { if (e.key === 'Enter') this._login(); },
-      onDraft: (e) => this.setState({ draft: e.target.value }),
       doLogin: () => this._login(),
       doLogout: () => { if (this._auth) this._auth.signOut(); },
-      closeAdmin: (e) => { if (e && e.preventDefault) e.preventDefault(); location.hash = ''; this.setState({ isAdmin: false }); },
-      postNotice: () => {
-        const text = (this.state.draft || '').trim();
-        if (!text || !this._db) return;
-        this._db.collection('announcements').add({ text, createdAt: firebase.firestore.FieldValue.serverTimestamp() })
-          .then(() => this.setState({ draft: '' }))
-          .catch(err => this.setState({ error: '공지 등록 실패: ' + err.message }));
-      },
+      closeAdmin: (e) => { if (e && e.preventDefault) e.preventDefault(); this._goSite(); },
       progressRef: this.progressRef,
       expandStack: () => this.setState({ expanded: true }),
       collapseStack: () => this.setState({ expanded: false }),
