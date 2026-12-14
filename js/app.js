@@ -820,7 +820,7 @@ class Component extends DCLogic {
       editing,
       showEditBar: !!(this.state.authed && !this.state.isAdmin),
       ddShow,
-      editToggleLabel: editing ? '✎ 편집 중 — 끄기' : '✎ 편집 켜기',
+      editToggleLabel: editing ? '편집 중 — 끄기' : '편집 켜기',
       editHint: editing ? '노란 점선을 누르면 수정돼요' : '지금은 방문자 화면이에요',
       toggleEdit: () => {
         const on = !this.state.editOn;
