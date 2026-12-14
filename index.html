@@ -365,7 +365,7 @@
 <div class="edit-bar">
   <span class="edit-bar-hint">{{ editHint }}</span>
   <button sc-camel-on-click="{{ toggleEdit }}" class="edit-bar-btn main">{{ editToggleLabel }}</button>
-  <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ addNotice }}" class="edit-bar-btn">＋ 공지</button></sc-if>
+  <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ addNotice }}" class="edit-bar-btn"><span class="edit-plus">+</span>공지</button></sc-if>
   <button sc-camel-on-click="{{ editLogout }}" class="edit-bar-btn">로그아웃</button>
 </div>
 </sc-if>
