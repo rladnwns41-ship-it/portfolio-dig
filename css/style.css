@@ -852,3 +852,9 @@ section#work:not(#top),section#stack:not(#top){padding-left:0!important;padding-
 }
 @media(prefers-reduced-motion:reduce){.tool-rail,.p71,body.lang-flip section,body.lang-flip nav>div{animation:none!important}}
 @media(max-height:780px) and (min-width:701px){#top .p70{display:none}}
+/* 모바일: 스크롤바를 화면 벽에서 띄움 */
+@media(max-width:700px){
+body::-webkit-scrollbar{width:10px}
+body::-webkit-scrollbar-track{background:transparent;margin:8px 0}
+body::-webkit-scrollbar-thumb{background:#444 padding-box;border:3px solid transparent;border-radius:10px}
+}
