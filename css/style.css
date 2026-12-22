@@ -825,7 +825,6 @@ body.scrolled:not(.dig-edit) .p6{opacity:0;visibility:hidden}
 body.scrolled:not(.dig-edit) .p7{pointer-events:none}
 .p12{width:32px;height:32px;margin:-6px -8px -6px 0;font-size:20px;color:#aaa}
 .p13{left:0;right:0;width:max-content;max-width:calc(100vw - 32px);margin:0 auto;transform:none}
-.p97>div:hover{z-index:60!important}
 .ddc-title{font-size:clamp(34px,4.6vw,64px);line-height:1.2}
 .ddc-name{font-size:clamp(28px,3vw,42px);word-break:keep-all}
 @media(max-width:1000px){.p56{gap:22px}.p53{padding:20px 24px}}

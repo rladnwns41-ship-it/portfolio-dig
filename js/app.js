@@ -4,7 +4,7 @@ window.createPortfolioComponent = function (DCLogic) {
 
 class Component extends DCLogic {
   state = {
-    lang: 'ko', expanded: false, mounted: false,
+    lang: 'ko', expanded: false, hoverCard: -1, mounted: false,
     isAdmin: false, authed: false, loaded: false,
     notices: [], dismissed: {},
     email: '', pw: '', error: '',
@@ -643,6 +643,14 @@ class Component extends DCLogic {
     // 카드가 적으면 더 넓게 펼쳐서 제목이 보이게
     const fanStep = Math.max(40, Math.min(150, ((window.innerWidth || 1200) * 0.8 - 320) / Math.max(1, workTitles.length - 1)));
 
+    // 마우스가 있는 칸의 카드만 넓게 벌림. 전체 폭과 앞뒤 순서는 고정이라 깜빡이지 않음
+    const hc = expanded && this.state.hoverCard < n ? this.state.hoverCard : -1;
+    const fanSpan = fanStep * (n - 1);
+    const openGap = 252;
+    const spread = hc >= 0 && hc < n - 1 && n > 2 && fanStep < openGap && fanSpan > openGap;
+    const tight = spread ? (fanSpan - openGap) / (n - 2) : fanStep;
+    const fanXOf = (i) => (spread && i > hc ? (i - 1) * tight + openGap : i * tight) - fanSpan / 2;
+
     const works = workTitles.map((w, i) => {
       const centerIdx = (n - 1) / 2;
       const rel = i - centerIdx; // -7..7
@@ -651,9 +659,10 @@ class Component extends DCLogic {
       const stackedY = i * 1.2;
       const stackedRot = rel * 0.6;
       // fan pose (arc)
-      const fanX = rel * fanStep;
-      const fanY = Math.abs(rel) * 6;
-      const fanRot = rel * Math.min(4.2, 14 / Math.max(1, (n - 1) / 2));
+      const lifted = i === hc;
+      const fanX = fanXOf(i);
+      const fanY = Math.abs(rel) * 6 - (lifted ? 22 : 0);
+      const fanRot = (lifted ? 0.25 : 1) * rel * Math.min(4.2, 14 / Math.max(1, (n - 1) / 2));
       const fanRY = rel * -1.5;
 
       const dx = expanded ? fanX : stackedX;
@@ -661,7 +670,7 @@ class Component extends DCLogic {
       const rz = expanded ? fanRot : stackedRot;
       const ry = expanded ? fanRY : 0;
 
-      const z = expanded ? i : (n - Math.abs(rel));
+      const z = i + 1;
       const wk = w.clickKey;
       const off = !!workOff[wk];
       const hits = workClicks[wk] || 0;
@@ -678,6 +687,8 @@ class Component extends DCLogic {
         meta: metaOf(w),
         clickLabel: clicksText(hits),
         open: () => {
+          // 모서리가 겹친 곳을 눌러도 벌어져 있는 카드가 열리게
+          if (hc >= 0 && hc !== i && !touch) { works[hc].open(); return; }
           if (off) { showToast(w.title + ' — ' + ui.off); return; }
           this._bump(wk);
           if (w.download) {
@@ -694,7 +705,7 @@ class Component extends DCLogic {
         },
         enter: () => {},
         leave: () => {},
-        style: `position:absolute; left:50%; top:50%; width:240px; height:340px; border-radius:20px; background:${cardBg(i)}; ${off ? 'filter:grayscale(1) brightness(0.65);' : ''} border:1px solid rgba(255,255,255,0.12); box-shadow:0 20px 40px rgba(0,0,0,0.4); transform: translate(-50%,-50%) translateX(${dx}px) translateY(${dy}px) rotateZ(${rz}deg) rotateY(${ry}deg); transform-style:preserve-3d; z-index:${z}; transition: transform 0.85s cubic-bezier(.22,.61,.36,1), box-shadow 0.5s cubic-bezier(.22,.61,.36,1); --dx:${dx}px; --dy:${dy}px; --rz:${rz}deg; --ry:${ry}deg; will-change: transform;`
+        style: `position:absolute; left:50%; top:50%; width:240px; height:340px; border-radius:20px; background:${cardBg(i)}; ${off ? 'filter:grayscale(1) brightness(0.65);' : ''} border:1px solid rgba(255,255,255,0.12); box-shadow:0 20px 40px rgba(0,0,0,0.4); transform: translate(-50%,-50%) translateX(${dx}px) translateY(${dy}px) rotateZ(${rz}deg) rotateY(${ry}deg); transform-style:preserve-3d; z-index:${z}; transition: transform ${hc >= 0 ? 0.6 : 0.85}s cubic-bezier(.22,.61,.36,1), box-shadow 0.5s cubic-bezier(.22,.61,.36,1); --dx:${dx}px; --dy:${dy}px; --rz:${rz}deg; --ry:${ry}deg; will-change: transform;`
       };
     });
 
@@ -946,8 +957,24 @@ class Component extends DCLogic {
       doLogout: () => { if (this._auth) this._auth.signOut(); },
       closeAdmin: (e) => { if (e && e.preventDefault) e.preventDefault(); this._goSite(); },
       progressRef: this.progressRef,
-      expandStack: () => this.setState({ expanded: true }),
-      collapseStack: () => this.setState({ expanded: false }),
+      expandStack: () => { this._fanAt = performance.now(); this.setState({ expanded: true, hoverCard: -1 }); },
+      hoverStack: (e) => {
+        if (touch) return;
+        const box = e.currentTarget.getBoundingClientRect();
+        this._fanX = e.clientX - (box.left + box.width / 2);
+        const pickCard = () => {
+          this._fanTimer = 0;
+          if (!this.state.expanded) return;
+          const at = Math.floor((this._fanX + fanSpan / 2 + 120) / fanStep);
+          const next = this._fanX > fanSpan / 2 + 150 || at < 0 ? -1 : Math.min(n - 1, at);
+          if (next !== this.state.hoverCard) this.setState({ hoverCard: next });
+        };
+        // 다 펼쳐진 다음부터 카드를 고름
+        const wait = 500 - (performance.now() - (this._fanAt || 0));
+        if (wait <= 0) pickCard();
+        else if (!this._fanTimer) this._fanTimer = setTimeout(pickCard, wait);
+      },
+      collapseStack: () => { clearTimeout(this._fanTimer); this._fanTimer = 0; this.setState({ expanded: false, hoverCard: -1 }); },
     };
   }
 }

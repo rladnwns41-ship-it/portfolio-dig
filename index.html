@@ -174,7 +174,7 @@
   </div>
 
   <div class="p96" data-layout="padding:0 8vw;">
-    <div ref="{{ stackRef }}" sc-camel-on-mouse-enter="{{ expandStack }}" sc-camel-on-mouse-leave="{{ collapseStack }}" class="p97" data-layout="position:relative; height:520px; perspective:1800px; cursor:pointer; overflow:visible; contain:layout paint;">
+    <div ref="{{ stackRef }}" sc-camel-on-mouse-enter="{{ expandStack }}" sc-camel-on-mouse-move="{{ hoverStack }}" sc-camel-on-mouse-leave="{{ collapseStack }}" class="p97" data-layout="position:relative; height:520px; perspective:1800px; cursor:pointer; overflow:visible; contain:layout paint;">
       <sc-for list="{{ works }}" as="w" hint-placeholder-count="15">
         <div sc-camel-on-click="{{ w.open }}" style="{{ w.style }}" data-edit-work="{{ w.editId }}">
           <img src="{{ w.img }}" alt="" style="{{ w.imgStyle }}">
