@@ -1,8 +1,14 @@
 <!DOCTYPE html>
-<html><head>
+<html lang="ko"><head>
 <meta charset="utf-8">
 <title>dig — Portfolio</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="웹게임과 이것저것을 만드는 개발자 dig의 포트폴리오.">
+<meta name="theme-color" content="#0a0a0a">
+<meta property="og:type" content="website">
+<meta property="og:title" content="dig — Portfolio">
+<meta property="og:description" content="웹게임과 이것저것을 만드는 개발자 dig의 포트폴리오.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <style>x-dc{display:none!important}html,body{background:#0a0a0a}</style>
 
 </head>
@@ -31,12 +37,12 @@
   <div class="p6">
     <sc-for list="{{ notices }}" as="ntc" hint-placeholder-count="1">
       <div class="p7" data-layout="pointer-events:auto; display:flex; align-items:flex-start; gap:16px; padding:16px 20px; border-radius:16px; background:rgba(20,20,22,0.75); backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,0.1); box-shadow:0 20px 50px rgba(0,0,0,0.4); animation:fadeUp .6s cubic-bezier(.22,.61,.36,1);">
-        <span class="p8" data-layout="flex-shrink:0; margin-top:2px; font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:0.2em; color:#0a0a0a; background:#f5f5f5; padding:3px 8px; border-radius:100px;">공지</span>
+        <span class="p8" data-layout="flex-shrink:0; margin-top:2px; font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:0.2em; color:#0a0a0a; background:#f5f5f5; padding:3px 8px; border-radius:100px;">{{ ui.notice }}</span>
         <div class="p9" data-edit-notice="{{ ntc.id }}">
           <div class="p10">{{ ntc.text }}</div>
           <div class="p11">{{ ntc.date }}</div>
         </div>
-        <button sc-camel-on-click="{{ ntc.dismiss }}" style-hover="color:#f5f5f5;" class="p12" data-layout="flex-shrink:0; background:transparent; border:none; color:#666; font-size:16px; cursor:pointer; line-height:1; padding:2px;">×</button>
+        <button sc-camel-on-click="{{ ntc.dismiss }}" style-hover="color:#f5f5f5;" class="p12" data-layout="flex-shrink:0; background:transparent; border:none; color:#666; font-size:16px; cursor:pointer; line-height:1; padding:2px;" aria-label="{{ ui.close }}">×</button>
       </div>
     </sc-for>
   </div>
@@ -87,10 +93,10 @@
 <nav class="p53" data-layout="position:sticky; top:20px; margin:20px; z-index:100; padding:20px 40px; border-radius:20px; display:flex; justify-content:space-between; align-items:center; backdrop-filter:blur(20px); background:rgba(10,10,10,0.6); border-bottom:1px solid rgba(255,255,255,0.06);">
   <a href="#top" class="p54"><span data-edit="cx.navLogo">{{ cx.navLogo }}</span><span class="p55">.</span></a>
   <div class="p56">
+    <a href="#about" sc-camel-on-click="{{ navAbout }}" class="p59" data-edit="cx.navAbout">{{ cx.navAbout }}</a>
     <a href="#work" sc-camel-on-click="{{ navWork }}" class="p57" data-edit="cx.navWork">{{ cx.navWork }}</a>
     <a href="#archive" sc-camel-on-click="{{ navArchive }}" class="p58" data-edit="cx.navArchive">{{ cx.navArchive }}</a>
     <sc-if value="{{ ddShow }}" hint-placeholder-val="{{ false }}"><a href="#doodle" sc-camel-on-click="{{ navDoodle }}" class="p58" data-edit="cx.navDoodle">{{ cx.navDoodle }}</a></sc-if>
-    <a href="#about" sc-camel-on-click="{{ navAbout }}" class="p59" data-edit="cx.navAbout">{{ cx.navAbout }}</a>
     <a href="#stack" sc-camel-on-click="{{ navStack }}" class="p60" data-edit="cx.navStack">{{ cx.navStack }}</a>
     <a href="#timeline" sc-camel-on-click="{{ navTimeline }}" class="p61" data-edit="cx.navJourney">{{ cx.navJourney }}</a>
     <a href="#contact" sc-camel-on-click="{{ navContact }}" class="p62" data-edit="cx.navContact">{{ cx.navContact }}</a>
@@ -175,7 +181,7 @@
           <div class="p98">{{ w.tag }}</div>
           <div class="p99">
             <div class="p100">{{ w.title }}</div>
-            <div class="p101">{{ w.year }} · {{ w.stack }}</div>
+            <div class="p101">{{ w.meta }}</div>
           </div>
           <div class="p102">{{ w.num }}</div>
           <div class="p103">{{ w.clickLabel }}</div>
@@ -210,7 +216,7 @@
         </div>
         <div>
           <div class="p115">{{ a.desc }}</div>
-          <div class="p116">{{ a.year }} · {{ a.stack }}</div>
+          <div class="p116">{{ a.meta }}</div>
           <div class="p117">{{ a.clickLabel }}</div>
         </div>
         <div style-hover="transform:rotate(-45deg); background:#f5f5f5; color:#0a0a0a;" class="p118"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
@@ -234,8 +240,8 @@
       </div>
     </sc-for>
     <div class="ddc-live" data-edit-doodle="{{ ddEditId }}"><div ref="{{ doodleStageRef }}" class="ddc-stage"></div></div>
-    <button class="ddc-nav ddc-prev" sc-camel-on-click="{{ ddPrev }}" aria-label="이전">←</button>
-    <button class="ddc-nav ddc-next" sc-camel-on-click="{{ ddNext }}" aria-label="다음">→</button>
+    <button class="ddc-nav ddc-prev" sc-camel-on-click="{{ ddPrev }}" style="{{ ddNavStyle }}" aria-label="{{ ui.prev }}">←</button>
+    <button class="ddc-nav ddc-next" sc-camel-on-click="{{ ddNext }}" style="{{ ddNavStyle }}" aria-label="{{ ui.next }}">→</button>
   </div>
   <div class="ddc-empty" style="{{ ddEmptyStyle }}">아직 올린 두들이 없어요. 아래 ＋ 버튼으로 추가하세요.</div>
   <div class="ddc-meta">
@@ -244,54 +250,14 @@
     <p class="ddc-desc">{{ ddDesc }}</p>
     <a class="ddc-link" href="{{ ddLink }}" target="_blank" rel="noopener" style="{{ ddLinkStyle }}">{{ ddLinkLabel }}</a>
   </div>
-  <div class="ddc-dots">
+  <div class="ddc-dots" style="{{ ddNavStyle }}">
     <sc-for list="{{ ddDots }}" as="dt" hint-placeholder-count="10">
-      <button sc-camel-on-click="{{ dt.go }}" style="{{ dt.style }}" aria-label="두들 선택"></button>
+      <button sc-camel-on-click="{{ dt.go }}" style="{{ dt.style }}" aria-label="{{ ui.pick }}"></button>
     </sc-for>
   </div>
   <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><div class="edit-add"><button sc-camel-on-click="{{ addDoodle }}" class="edit-add-btn">＋ 두들 추가</button></div></sc-if>
 </section>
 </sc-if>
-
-<section id="case" class="p119" data-layout="padding:200px 8vw; background:transparent; border-top:1px solid rgba(255,255,255,0.06); display:none;">
-  <div class="reveal" data-reveal="">
-    <div class="p120">03 — Case Study</div>
-    <h2 class="p121">
-      {{ t.caseTitle }}
-    </h2>
-  </div>
-  <div class="reveal p122" data-layout="display:grid; grid-template-columns:1.2fr 1fr; gap:80px; align-items:start;" data-reveal="">
-    <div class="p123">
-      <div class="p124">01</div>
-      <div class="p125">FEATURED_CASE.mov</div>
-      <div class="p126">
-        <div class="p127">
-          <div class="p128"></div>
-        </div>
-        <div class="p129"><span>01:24</span><span>03:42</span></div>
-      </div>
-    </div>
-    <div>
-      <div class="p130">Ledger.io</div>
-      <h3 class="p131">{{ t.caseSubtitle }}</h3>
-      <p class="p132">{{ t.caseBody }}</p>
-      <div class="p133" data-layout="display:grid; grid-template-columns:repeat(3,1fr); gap:24px; padding-top:32px; border-top:1px solid rgba(255,255,255,0.08);">
-        <div>
-          <div class="p134">10</div>
-          <div class="p135">{{ t.caseM1 }}</div>
-        </div>
-        <div>
-          <div class="p136">高</div>
-          <div class="p137">{{ t.caseM2 }}</div>
-        </div>
-        <div>
-          <div class="p138">∞</div>
-          <div class="p139">{{ t.caseM3 }}</div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
 
 <section id="stack" class="p140" data-layout="padding:200px 0; overflow:hidden;">
   <div class="p141" data-layout="padding:0 8vw; margin-bottom:80px;">

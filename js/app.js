@@ -357,6 +357,7 @@ class Component extends DCLogic {
   }
 
   componentDidUpdate() {
+    this._observeReveal();
     this._syncDoodleStage();
     if (window.DigEditor) window.DigEditor.setEditing(this._editing());
   }
@@ -400,7 +401,7 @@ class Component extends DCLogic {
     document.body.classList.remove('lang-flip');
     void document.body.offsetWidth;
     document.body.classList.add('lang-flip');
-    setTimeout(() => this.setState({ lang: next }), 220);
+    setTimeout(() => { document.documentElement.lang = next; this.setState({ lang: next }); }, 220);
   }
 
   componentDidMount() {
@@ -414,18 +415,19 @@ class Component extends DCLogic {
     // fake progress → hide loader
     let pct = 0;
     const step = () => {
-      pct = Math.min(100, pct + Math.random() * 14 + 6);
+      pct = Math.min(100, pct + Math.random() * 20 + 22);
       const bar = this.loaderBarRef?.current;
       const txt = this.loaderPctRef?.current;
       if (bar) bar.style.width = pct + '%';
       if (txt) txt.textContent = String(Math.floor(pct)).padStart(2, '0');
-      if (pct < 100) setTimeout(step, 120);
-      else setTimeout(() => this.setState({ loaded: true }), 300);
+      if (pct < 100) setTimeout(step, 70);
+      else setTimeout(() => this.setState({ loaded: true }), 120);
     };
-    setTimeout(step, 100);
+    setTimeout(step, 30);
 
     this.initFirebase();
     this.syncRoute();
+    try { this.setState({ dismissed: JSON.parse(localStorage.getItem('digNoticeOff')) || {} }); } catch (e) { /* ignore */ }
     try { if (localStorage.getItem('digEditOff') === '1') this.setState({ editOn: false }); } catch (e) { /* ignore */ }
     // 편집 모드: 표시된 요소를 누르면 수정 팝업
     this._onEditClick = (e) => {
@@ -447,6 +449,7 @@ class Component extends DCLogic {
     const apply = () => {
       ticking = false;
       const y = lastY;
+      document.body.classList.toggle('scrolled', y > 80);
       const el = this.heroRef?.current;
       if (el) {
         if (y > 800) {
@@ -495,6 +498,11 @@ class Component extends DCLogic {
 
   renderVals() {
     const lang = this.state.lang;
+    // 작품 수에 맞춰 제목 숫자가 바뀜 (Seven of my favorites.)
+    const hiddenBase = Object.keys(this.state.workEdits || {}).filter(k => /^base-[0-4]$/.test(k) && this.state.workEdits[k].hidden).length;
+    const workCount = 5 - hiddenBase + (this.state.extra || []).length;
+    const countWord = ['A few', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty'][workCount] || String(workCount);
+    const touch = !!(window.matchMedia && matchMedia('(hover: none), (max-width: 700px)').matches);
     const T = {
       ko: {
         heroKicker: '포트폴리오 · 2022',
@@ -507,29 +515,18 @@ class Component extends DCLogic {
         stat2: 'Projects',
         stat3: 'Curiosity',
         stat4: 'Clients',
-        workTitle: 'Fifteen\nof my favorites.',
-        workHint: '카드에 마우스를 올리면 겹쳐있던 프로젝트가 부채꼴로 펼쳐집니다.',
+        workTitle: countWord + '\nof my favorites.',
+        workHint: touch ? '카드를 옆으로 밀어서 보고, 눌러서 열어보세요.' : '카드에 마우스를 올리면 겹쳐있던 프로젝트가 부채꼴로 펼쳐집니다.',
         archiveTitle: '전체 작업물\n한 눈에.',
-        hoverHint: 'Hover to unfold',
-        caseTitle: '학생이라 아직\n10만 유저는 없고요.',
-        caseSubtitle: '지금은 배우는 중이고요.',
-        caseBody: '큰 프로젝트는 아직이고요. 한 줄씩 쌓아가고 있고요. 도메인 살 돈이 생기면 배포도 할 거고요.',
-        caseM1: '진행 중',
-        caseM2: '학년',
-        caseM3: '커피/일',
+        hoverHint: touch ? 'Swipe to browse' : 'Hover to unfold',
         stackTitle: '툴은 계속 바뀌고,\n원칙만 남습니다.',
         timelineTitle: '지금까지의 궤적.',
         contactLine1: '연락하기.',
         contactLine2: '뭔가',
         contactLine3: '만들어요.',
         contactBody: '궁금한 점이나 나누고 싶은 이야기가 있다면 메일로 남겨주세요.',
-        available: '2026 Q4 프로젝트 예약 가능',
         sendMail: '메일 보내기',
         copyOr: '또는 눌러서 복사',
-        openToWork: '새 기회에 열려있음',
-        services: '05 — 제공하는 것',
-        trusted: '함께한 팀',
-        trustedTitle: '작지만 좋은 팀들과\n오래 일해왔습니다.',
         quote: '사랑은 언제나 눈물이 되며 돈만 쓰고 떠난다',
         footer: 'Designed & built with care.',
         doodleTitle: '',
@@ -547,29 +544,18 @@ class Component extends DCLogic {
         stat2: 'Projects',
         stat3: 'Curiosity',
         stat4: 'Clients',
-        workTitle: 'Fifteen\nof my favorites.',
-        workHint: 'Hover the stack — cards fan out like a deck of files.',
+        workTitle: countWord + '\nof my favorites.',
+        workHint: touch ? 'Swipe through the cards, tap one to open it.' : 'Hover the stack — cards fan out like a deck of files.',
         archiveTitle: 'Everything,\nin one view.',
-        hoverHint: 'Hover to unfold',
-        caseTitle: 'A realtime finance dashboard,\n100k users in two weeks.',
-        caseSubtitle: 'Complex financial data, one glance.',
-        caseBody: 'Three months of re-architecting with the CTO. SSR on the front, event sourcing on the back. Results speak in numbers.',
-        caseM1: 'Monthly growth',
-        caseM2: 'LCP',
-        caseM3: 'Lighthouse',
+        hoverHint: touch ? 'Swipe to browse' : 'Hover to unfold',
         stackTitle: 'Tools change,\nprinciples remain.',
         timelineTitle: 'The trajectory.',
         contactLine1: "Get in touch.",
         contactLine2: 'make',
         contactLine3: 'something.',
         contactBody: 'Interesting projects, odd ideas, serious offers — all welcome. Email is the fastest way.',
-        available: 'Available for 2026 Q4',
         sendMail: 'Send an email',
         copyOr: 'or click to copy',
-        openToWork: 'Open to opportunities',
-        services: '05 — What I offer',
-        trusted: 'Trusted by',
-        trustedTitle: 'Small teams,\nlong relationships.',
         quote: 'Good interfaces disappear. The work is what stays.',
         footer: 'Designed & built with care.',
         doodleTitle: '',
@@ -582,14 +568,16 @@ class Component extends DCLogic {
     const editing = this._editing();
     const ovText = (this.state.content && this.state.content.text) || {};
     const ovOf = (key, def) => {
-      const v = ovText[lang + '.' + key];
+      let v = ovText[lang + '.' + key];
+      // 숫자·링크·이메일은 영어판에서 따로 안 고쳤으면 한국어판 값을 같이 씀
+      if (v == null && lang === 'en' && /^(cx\.(stat|email|github)|t\.stat\d)/.test(key)) v = ovText['ko.' + key];
       return v == null ? def : v;
     };
     const CX_DEF = {
       navLogo: 'dig', navWork: 'Work', navArchive: 'Archive', navDoodle: 'Doodle', navAbout: 'About',
       navStack: 'Stack', navJourney: 'Journey', navContact: 'Contact', heroWord: 'dig',
       aboutEyebrow: '01 — About', stat1Num: '4', stat1Unit: 'y', stat2Num: '32', stat3Num: '∞', stat4Num: '08',
-      workEyebrow: '02 — Selected Work', archiveEyebrow: 'Archive', doodleEyebrow: 'Doodle',
+      workEyebrow: '02 — Selected Work', archiveEyebrow: '03 — Archive', doodleEyebrow: 'Doodle',
       stackEyebrow: '04 — Toolkit', timelineEyebrow: '05 — Journey', contactEyebrow: '06 — Contact',
       email: 'rladnwns54@gmail.com', emailHref: 'mailto:rladnwns54@gmail.com',
       github: 'rladnwns41-ship-it', githubHref: 'https://github.com/rladnwns41-ship-it',
@@ -598,8 +586,11 @@ class Component extends DCLogic {
     const T0 = { ...T };
     const cx = {};
     Object.keys(CX_DEF).forEach(k => { cx[k] = ovOf('cx.' + k, CX_DEF[k]); });
-    Object.keys(T).forEach(k => { T[k] = ovOf('t.' + k, T[k]); });
+    Object.keys(T).forEach(k => { T[k] = String(ovOf('t.' + k, T[k])).trim(); });
     const EMPTY = '＋ 눌러서 입력';
+    const ui = lang === 'ko'
+      ? { notice: '공지', close: '공지 닫기', prev: '이전', next: '다음', pick: '두들 선택', off: '지금은 비활성화되어 있습니다', more: '더보기', less: '접기' }
+      : { notice: 'Notice', close: 'Dismiss notice', prev: 'Previous', next: 'Next', pick: 'Select doodle', off: 'Currently unavailable', more: 'More', less: 'Less' };
     if (editing) {
       Object.keys(T).forEach(k => { if (!T[k]) T[k] = EMPTY; });
       Object.keys(cx).forEach(k => { if (!cx[k]) cx[k] = EMPTY; });
@@ -608,11 +599,11 @@ class Component extends DCLogic {
     const heroWord = cx.heroWord;
 
     const baseWorks = [
-      { title: '메챠 카멜레온', tag: '3D · Multi', stack: 'Web · 3D · Multiplayer', year: '2026', href: 'https://meccha-chameleon-km4t.onrender.com', desc: '웹에서 돌아가게 작게 만들어봤고요. 3D고요 멀티고요.' },
-      { title: 'PR51', tag: 'Pixel RPG', stack: '2D · Multi', year: '2026', href: 'https://pr51.onrender.com', desc: '픽셀 2D RPG고요 멀티고요 아기자기하고요.' },
-      { title: 'DOTVERSE', tag: 'Block · Database', stack: 'Visual Blocks · Realtime DB', year: '2026', href: 'https://dotevers.onrender.com/', desc: '블록 코딩으로 작품을 만들고 실시간 데이터베이스까지 다루는 제작 플랫폼이고요.' },
-      { title: 'Coop', tag: 'Messenger · Download', stack: 'Desktop · 1:1 Realtime', year: '2026', href: 'https://drive.usercontent.google.com/download?id=19MTgeIjDL3cLoIMRGYAb-zxCvBJIpFPW&export=download&confirm=t', download: true, desc: '단 한 사람과만 대화하며 같이 나무를 키우는 메신저고요. 누르면 바로 다운로드되고요.' },
-      { title: 'SecLite', tag: 'Security · Download', stack: 'Hardened · Isolated Browser', year: '2026', href: 'https://drive.google.com/drive/folders/1HbKlQEwGvwStandZxj3cuKdcSgR79qDY', desc: '격리랑 하드닝으로 보안 개쩌는 브라우저고요. 눌러서 받으시고요.' },
+      { title: '메챠 카멜레온', tag: '3D · Multi', stack: 'Web · 3D · Multiplayer', year: '2026', href: 'https://meccha-chameleon-km4t.onrender.com', desc: '웹에서 돌아가게 작게 만들어봤고요. 3D고요 멀티고요.', descEn: "A small take that runs right in the browser. 3D, and multiplayer." },
+      { title: 'PR51', tag: 'Pixel RPG', stack: '2D · Multi', year: '2026', href: 'https://pr51.onrender.com', desc: '픽셀 2D RPG고요 멀티고요 아기자기하고요.', descEn: "A cozy 2D pixel RPG with multiplayer." },
+      { title: 'DOTVERSE', tag: 'Block · Database', stack: 'Visual Blocks · Realtime DB', year: '2026', href: 'https://dotevers.onrender.com/', desc: '블록 코딩으로 작품을 만들고 실시간 데이터베이스까지 다루는 제작 플랫폼이고요.', descEn: "A platform for building with visual blocks, all the way to a realtime database." },
+      { title: 'Coop', tag: 'Messenger · Download', stack: 'Desktop · 1:1 Realtime', year: '2026', href: 'https://drive.usercontent.google.com/download?id=19MTgeIjDL3cLoIMRGYAb-zxCvBJIpFPW&export=download&confirm=t', download: true, desc: '단 한 사람과만 대화하며 같이 나무를 키우는 메신저고요. 누르면 바로 다운로드되고요.', descEn: "A messenger for just two people who grow a tree together. Downloads on click." },
+      { title: 'SecLite', tag: 'Security · Download', stack: 'Hardened · Isolated Browser', year: '2026', href: 'https://drive.google.com/drive/folders/1HbKlQEwGvwStandZxj3cuKdcSgR79qDY', desc: '격리랑 하드닝으로 보안 하나는 빡세게 챙긴 브라우저고요. 눌러서 받으시고요.', descEn: "A browser that takes isolation and hardening seriously. Click to download." },
     ];
 
     const workKey = (s) => String(s).toLowerCase().trim().replace(/[^a-z0-9\uac00-\ud7a3]+/g, '-').replace(/^-+|-+$/g, '');
@@ -623,12 +614,17 @@ class Component extends DCLogic {
       const e = workEdits['base-' + i] || {};
       const m = { ...w, editId: 'base:' + i, clickKey: workKey(w.title), hidden: !!e.hidden, image: '' };
       ['title', 'tag', 'stack', 'year', 'href', 'desc', 'image'].forEach(f => { if (e[f] != null && e[f] !== '') m[f] = e[f]; });
+      if (m.desc !== w.desc) m.descEn = '';
       if (e.image === '') m.image = '';
       m.download = /export=download/.test(m.href || '');
       return m;
     }).filter(w => !w.hidden).concat((this.state.extra || []).map(w => ({
       ...w, editId: 'extra:' + w.id, clickKey: w.key || workKey(w.title),
     })));
+    const metaOf = (w) => [w.year, w.stack].filter(Boolean).join(' · ');
+    const clicksText = (c) => (c ? c + (c === 1 ? ' click' : ' clicks') : '');
+    // 설명 안에 붙은 주소는 숨김 (카드 자체가 링크)
+    const descOf = (w) => ((lang === 'en' && w.descEn) || w.desc || '').replace(/https?:\/\/\S+/g, '').replace(/ {2,}/g, ' ').trim();
     const clicksOf = (w) => workClicks[w.clickKey] || 0;
     const showToast = (msg) => {
       this.setState({ toast: msg });
@@ -644,6 +640,8 @@ class Component extends DCLogic {
 
     const n = workTitles.length;
     const expanded = this.state.expanded;
+    // 카드가 적으면 더 넓게 펼쳐서 제목이 보이게
+    const fanStep = Math.max(40, Math.min(150, ((window.innerWidth || 1200) * 0.8 - 320) / Math.max(1, workTitles.length - 1)));
 
     const works = workTitles.map((w, i) => {
       const centerIdx = (n - 1) / 2;
@@ -653,9 +651,9 @@ class Component extends DCLogic {
       const stackedY = i * 1.2;
       const stackedRot = rel * 0.6;
       // fan pose (arc)
-      const fanX = rel * 62;
+      const fanX = rel * fanStep;
       const fanY = Math.abs(rel) * 6;
-      const fanRot = rel * 4.2;
+      const fanRot = rel * Math.min(4.2, 14 / Math.max(1, (n - 1) / 2));
       const fanRY = rel * -1.5;
 
       const dx = expanded ? fanX : stackedX;
@@ -676,10 +674,11 @@ class Component extends DCLogic {
         badgeStyle: off
           ? 'position:absolute; inset:0; border-radius:20px; background:rgba(8,8,9,0.72); backdrop-filter:blur(2px); display:flex; align-items:center; justify-content:center; text-align:center; padding:20px; font-size:12px; letter-spacing:0.12em; color:#d8d8d8; line-height:1.6;'
           : 'display:none;',
-        badgeText: '지금은 비활성화되어 있습니다',
-        clickLabel: hits + ' clicks',
+        badgeText: ui.off,
+        meta: metaOf(w),
+        clickLabel: clicksText(hits),
         open: () => {
-          if (off) { showToast(w.title + ' — 지금은 비활성화되어 있습니다'); return; }
+          if (off) { showToast(w.title + ' — ' + ui.off); return; }
           this._bump(wk);
           if (w.download) {
             const a = document.createElement('a');
@@ -769,31 +768,19 @@ class Component extends DCLogic {
     const d = new Date();
     const localTime = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
 
-    const services = lang === 'ko' ? [
-      { num: '01', title: '백엔드', desc: '서버 만들고 API 붙이고 굴러가게 해드리고요.', duration: 'ANY', price: 'OPEN' },
-      { num: '02', title: '데이터베이스', desc: '데이터 저장하고 꺼내고 잘 정리해드리고요.', duration: 'ANY', price: 'OPEN' },
-      { num: '03', title: '디자인', desc: '눈에 예뻐 보이게 대충 잘 만들어드리고요.', duration: 'ANY', price: 'OPEN' },
-    ] : [
-      { num: '01', title: 'Product engineering', desc: 'Across frontend and backend, from MVP to scale — I stay through the whole arc.', duration: '3-12 months', price: 'RETAINER' },
-      { num: '02', title: 'Interaction & 3D', desc: 'Motion for brand sites and products with GSAP, Three.js and WebGL.', duration: '4-8 weeks', price: 'FIXED' },
-      { num: '03', title: 'System re-architecture', desc: 'Rewriting slow codebases so teams move fast again.', duration: '6-16 weeks', price: 'SCOPED' },
-    ];
-
-    const trustedLogos = ['Ledger.io', 'Orbit', 'Studio Rho', 'Northshore', 'Paperlane', 'Kite', 'Halo', 'Ivy'];
-
     const timelineDef = [
-      { year: '2026', role: '데이터베이스', desc: '데이터를 저장하고 꺼내는 법을 배우는 중이고요.' },
-      { year: '2025', role: 'HTML · Python', desc: '진짜 코드를 만지기 시작한 해고요.' },
-      { year: '2024', role: '구글 사이트', desc: '드래그로 뭐든 만들 수 있다는 걸 알게 됐고요.' },
-      { year: '2023', role: '스크래치', desc: '블록 코딩으로 논리의 맛을 봤고요.' },
-      { year: '2022', role: '엔트리 시작', desc: '여기가 진짜 처음이고요.' },
+      { year: '2026', role: '데이터베이스', desc: '데이터를 저장하고 꺼내는 법을 배우는 중이고요.', roleEn: 'Databases', descEn: 'Learning how to store data and get it back out.' },
+      { year: '2025', role: 'HTML · Python', desc: '진짜 코드를 만지기 시작한 해고요.', roleEn: 'HTML · Python', descEn: 'The year I started touching real code.' },
+      { year: '2024', role: '구글 사이트', desc: '드래그로 뭐든 만들 수 있다는 걸 알게 됐고요.', roleEn: 'Google Sites', descEn: 'Found out you can build anything by dragging.' },
+      { year: '2023', role: '스크래치', desc: '블록 코딩으로 논리의 맛을 봤고요.', roleEn: 'Scratch', descEn: 'Got my first taste of logic with block coding.' },
+      { year: '2022', role: '엔트리 시작', desc: '여기가 진짜 처음이고요.', roleEn: 'Started with Entry', descEn: 'This is where it all began.' },
     ];
 
     // 편집 가능한 목록 (저장된 게 있으면 그걸 사용)
     const lists = (this.state.content && this.state.content.lists) || {};
     const timelineSrc = Array.isArray(lists.timeline) ? lists.timeline : timelineDef;
     const stackSrc = Array.isArray(lists.stackCats) ? lists.stackCats : stackCatsDef.map(c => ({ label: c.label, list: c.list }));
-    const timeline = timelineSrc.map((e, i) => ({ ...e, i }));
+    const timeline = timelineSrc.map((e, i) => ({ ...e, i, role: (lang === 'en' && e.roleEn) || e.role, desc: (lang === 'en' && e.descEn) || e.desc }));
     const stackCats = stackSrc.map((c, i) => ({ ...c, i, list: c.list || [], count: String((c.list || []).length).padStart(2, '0') }));
 
     // 편집기에서 쓰는 원본 값
@@ -817,6 +804,7 @@ class Component extends DCLogic {
       t: T,
       heroWord1: heroWord,
       cx,
+      ui,
       editing,
       showEditBar: !!(this.state.authed && !this.state.isAdmin),
       ddShow,
@@ -841,10 +829,11 @@ class Component extends DCLogic {
       ddHintStyle: T.doodleHint ? '' : 'display:none;',
       ddFlowStyle: ddItems.length ? '' : 'display:none;',
       ddEmptyStyle: ddItems.length ? 'display:none;' : '',
+      ddNavStyle: ddItems.length > 1 ? '' : 'display:none;',
       ddEditId: ddCur ? ddCur.id : '',
       ddName: ddCur ? ddCur.name : '',
       ddDesc: ddCur ? ddCur.desc : '',
-      ddCount: ddItems.length ? String(ddI + 1).padStart(2, '0') + ' / ' + String(ddItems.length).padStart(2, '0') : '',
+      ddCount: ddItems.length > 1 ? String(ddI + 1).padStart(2, '0') + ' / ' + String(ddItems.length).padStart(2, '0') : '',
       ddLink: ddCur && ddCur.link ? ddCur.link : '#',
       ddLinkLabel: T.doodleLink + ' ↗',
       ddLinkStyle: ddCur && ddCur.link ? '' : 'display:none;',
@@ -882,20 +871,20 @@ class Component extends DCLogic {
       iconRow2,
       iconRow3,
       hideIcon: (e) => { const tile = e.target.closest('div'); if (tile) tile.style.display = 'none'; },
-      services,
-      trustedLogos,
       works,
       logoLoop,
       stackCats,
       archive: archiveShown.map((w, i) => ({
         ...w,
-        num: String(i + 1).padStart(2, '0') + ' / ' + String(workTitles.length).padStart(2, '0'),
-        clickLabel: clicksOf(w) + ' clicks',
+        num: String(i + 1).padStart(2, '0'),
+        desc: descOf(w),
+        meta: metaOf(w),
+        clickLabel: workOff[w.clickKey] ? ui.off : clicksText(clicksOf(w)),
         hit: (e) => {
           const k = w.clickKey;
           if (workOff[k]) {
             if (e && e.preventDefault) e.preventDefault();
-            showToast(w.title + ' \u2014 \uc9c0\uae08\uc740 \ube44\ud65c\uc131\ud654\ub418\uc5b4 \uc788\uc2b5\ub2c8\ub2e4');
+            showToast(w.title + ' — ' + ui.off);
             return;
           }
           this._bump(k);
@@ -903,7 +892,7 @@ class Component extends DCLogic {
       })),
       archiveCount: String(workTitles.length).padStart(2, '0'),
       archiveShownCount: String(archiveShown.length).padStart(2, '0'),
-      moreLabel: this.state.archiveAll ? '\uc811\uae30' : '\ub354\ubcf4\uae30 (' + (workTitles.length - archiveShown.length) + ')',
+      moreLabel: this.state.archiveAll ? ui.less : ui.more + ' (' + (workTitles.length - archiveShown.length) + ')',
       moreStyle: workTitles.length > 3
         ? 'margin:48px auto 0; display:block; padding:14px 32px; border-radius:100px; background:transparent; border:1px solid rgba(255,255,255,0.15); color:#aaa; font-family:inherit; font-size:12px; letter-spacing:0.2em; text-transform:uppercase; cursor:pointer; transition:all .3s;'
         : 'display:none;',
@@ -930,7 +919,11 @@ class Component extends DCLogic {
         .filter(n => editing || !this.state.dismissed[n.id])
         .map(n => ({
           ...n,
-          dismiss: () => this.setState(s => ({ dismissed: { ...s.dismissed, [n.id]: true } })),
+          dismiss: () => {
+            const dismissed = { ...this.state.dismissed, [n.id]: true };
+            try { localStorage.setItem('digNoticeOff', JSON.stringify(dismissed)); } catch (e) { /* ignore */ }
+            this.setState({ dismissed });
+          },
         })),
       hasNotices: this.state.notices.filter(n => editing || !this.state.dismissed[n.id]).length > 0,
 
