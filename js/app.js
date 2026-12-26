@@ -589,8 +589,8 @@ class Component extends DCLogic {
     Object.keys(T).forEach(k => { T[k] = String(ovOf('t.' + k, T[k])).trim(); });
     const EMPTY = '＋ 눌러서 입력';
     const ui = lang === 'ko'
-      ? { notice: '공지', close: '공지 닫기', prev: '이전', next: '다음', pick: '두들 선택', off: '지금은 비활성화되어 있습니다', more: '더보기', less: '접기' }
-      : { notice: 'Notice', close: 'Dismiss notice', prev: 'Previous', next: 'Next', pick: 'Select doodle', off: 'Currently unavailable', more: 'More', less: 'Less' };
+      ? { notice: '공지', close: '공지 닫기', prev: '이전', next: '다음', pick: '두들 선택', off: '지금은 비활성화되어 있습니다', more: '더보기', less: '접기', terms: '이용약관', privacy: '개인정보처리방침' }
+      : { notice: 'Notice', close: 'Dismiss notice', prev: 'Previous', next: 'Next', pick: 'Select doodle', off: 'Currently unavailable', more: 'More', less: 'Less', terms: 'Terms', privacy: 'Privacy' };
     if (editing) {
       Object.keys(T).forEach(k => { if (!T[k]) T[k] = EMPTY; });
       Object.keys(cx).forEach(k => { if (!cx[k]) cx[k] = EMPTY; });
