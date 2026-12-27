@@ -413,15 +413,30 @@ class Component extends DCLogic {
     this.doodleFlowRef = React.createRef();
 
     // fake progress → hide loader
+    // 로딩 로고를 첫 화면 로고와 같은 자리에 맞춤 (맨 위에서 시작할 때만)
+    const alignLogo = () => {
+      const logo = this.loaderLogoRef?.current;
+      const hero = this.heroRef?.current;
+      if (!logo || !hero || document.body.scrollTop > 0) return;
+      const r = hero.getBoundingClientRect();
+      logo.style.left = (r.left + r.width / 2) + 'px';
+      logo.style.top = (r.top + r.height / 2) + 'px';
+    };
+    alignLogo();
     let pct = 0;
     const step = () => {
+      alignLogo();
       pct = Math.min(100, pct + Math.random() * 20 + 22);
       const bar = this.loaderBarRef?.current;
       const txt = this.loaderPctRef?.current;
       if (bar) bar.style.width = pct + '%';
       if (txt) txt.textContent = String(Math.floor(pct)).padStart(2, '0');
       if (pct < 100) setTimeout(step, 70);
-      else setTimeout(() => this.setState({ loaded: true }), 120);
+      else {
+        const meta = this.loaderMetaRef?.current;
+        if (meta) meta.style.opacity = 0;
+        setTimeout(() => { alignLogo(); this.setState({ loaded: true }); }, 200);
+      }
     };
     setTimeout(step, 30);
 
@@ -922,6 +937,8 @@ class Component extends DCLogic {
         ? 'opacity:0; visibility:hidden; pointer-events:none;'
         : 'opacity:1; visibility:visible; pointer-events:auto;',
       loaderRef: this.loaderRef = this.loaderRef || React.createRef(),
+      loaderLogoRef: this.loaderLogoRef = this.loaderLogoRef || React.createRef(),
+      loaderMetaRef: this.loaderMetaRef = this.loaderMetaRef || React.createRef(),
       loaderBarRef: this.loaderBarRef = this.loaderBarRef || React.createRef(),
       loaderPctRef: this.loaderPctRef = this.loaderPctRef || React.createRef(),
 
