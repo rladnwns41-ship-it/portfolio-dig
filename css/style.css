@@ -861,3 +861,9 @@ body::-webkit-scrollbar-thumb{background:#444 padding-box;border:3px solid trans
 .footer-legal{display:flex; gap:20px;}
 .footer-legal a{color:inherit;}
 .footer-legal a:hover{color:#f5f5f5;}
+
+/* 손가락으로 누르기 쉽게: 글자 크기는 그대로 두고 누르는 범위만 넓힌다 */
+@media(hover:none) and (pointer:coarse){
+  nav a,footer a{position:relative}
+  nav a::after,footer a::after{content:"";position:absolute;inset:-12px -6px}
+}
