@@ -375,6 +375,12 @@ class Component extends DCLogic {
   componentDidUpdate() {
     this._observeReveal();
     this._syncDoodleStage();
+    // 로딩이 끝나면 그 자리에서 공이 태어난다
+    if (this.state.loaded && !this._ball && window.OrrnBall && this.ballRef?.current) {
+      const stage = this.ballRef.current.parentElement;
+      this._ball = window.OrrnBall.start(stage, this.ballRef.current, () => [...stage.querySelectorAll('.hero-l')]);
+      this._onScroll();
+    }
     if (window.DigEditor) window.DigEditor.setEditing(this._editing());
   }
 
@@ -427,6 +433,8 @@ class Component extends DCLogic {
     this.progressRef = React.createRef();
     this.doodleStageRef = React.createRef();
     this.doodleFlowRef = React.createRef();
+    this.ballRef = React.createRef();
+    this.trackRef = React.createRef();
 
     // fake progress → hide loader
     // 로딩 로고를 첫 화면 로고와 같은 자리에 맞춤 (맨 위에서 시작할 때만)
@@ -445,7 +453,7 @@ class Component extends DCLogic {
       const limit = Date.now() + 4000;
       setTimeout(resolve, 4000);
       const check = () => {
-        Promise.all(["400 100px 'Fraunces'", "400 11px 'JetBrains Mono'", "400 14px 'Inter'"].map(f => document.fonts.load(f, 'orrn 0')))
+        Promise.all(["800 100px 'Unbounded'", "800 40px 'Nanum Round'"].map(f => document.fonts.load(f, 'orrn 0')))
           .then(r => {
             // 아직 CSS가 안 붙었으면 빈 배열이 옴 → 다시 확인
             if (r.every(x => x.length)) resolve();
@@ -506,16 +514,25 @@ class Component extends DCLogic {
         if (y > 800) {
           el.style.opacity = 0;
         } else {
-          el.style.transform = `scale(${1 + Math.min(y / 600, 2.2)}) translateZ(0)`;
+          el.style.transform = `translateY(${y * 0.25}px)`;
           el.style.opacity = Math.max(1 - y / 700, 0);
         }
       }
-      const pb = this.progressRef?.current;
-      if (pb) {
-        const host = document.documentElement;
-        const max = host.scrollHeight - host.clientHeight;
-        const pct = max > 0 ? (y / max) * 100 : 0;
-        pb.style.width = pct + '%';
+      // 지금 보는 구역의 메뉴를 검게
+      const links = [...document.querySelectorAll('nav .p56 a')];
+      let now = null;
+      links.forEach(a => {
+        const s = document.getElementById((a.getAttribute('href') || '').slice(1));
+        if (s && s.getBoundingClientRect().top < window.innerHeight * 0.45) now = a;
+      });
+      links.forEach(a => a.classList.toggle('on', a === now));
+      // 이력의 공을 스크롤에 맞춰 굴림
+      const track = this.trackRef?.current;
+      if (track) {
+        const b = track.getBoundingClientRect();
+        const at = Math.max(0, Math.min(b.height, window.innerHeight * 0.55 - b.top));
+        track.firstElementChild.style.height = at + 'px';
+        track.lastElementChild.style.transform = `translateY(${at}px)`;
       }
     };
     this._onScroll = () => {
@@ -543,6 +560,7 @@ class Component extends DCLogic {
     document.removeEventListener('click', this._onEditClick, true);
 
     this._io?.disconnect();
+    this._ball?.stop();
     if (this._ddStage) { this._ddStage.destroy(); this._ddStage = null; }
   }
 
@@ -682,8 +700,22 @@ class Component extends DCLogic {
       this._toastTimer = setTimeout(() => this.setState({ toast: '' }), 2600);
     };
 
-    // 흑백 카드: 사진이 있으면 검은 카드, 없으면 흰 카드
-    const cardBg = (w) => (w.image ? '#000; color:#fff' : '#fff; color:#000');
+    // 카드마다 다른 둥근 무늬 (사진을 넣으면 사진이 대신 보임)
+    const SHAPES = [
+      '<circle cx="100" cy="100" r="92"/>',
+      '<g fill="none" stroke="F" stroke-width="17"><circle cx="100" cy="100" r="18"/><circle cx="100" cy="100" r="51"/><circle cx="100" cy="100" r="84"/></g>',
+      '<path fill-rule="evenodd" d="M8 100a61 61 0 1 0 122 0a61 61 0 1 0-122 0zM70 100a61 61 0 1 0 122 0a61 61 0 1 0-122 0z"/>',
+      '<circle cx="52" cy="52" r="44"/><rect x="104" y="8" width="88" height="88" rx="26"/><rect x="8" y="104" width="88" height="88" rx="26"/><circle cx="148" cy="148" r="44"/>',
+      '<rect x="8" y="12" width="184" height="50" rx="25"/><rect x="8" y="75" width="112" height="50" rx="25"/><circle cx="160" cy="100" r="25"/><circle cx="33" cy="163" r="25"/><rect x="74" y="138" width="118" height="50" rx="25"/>',
+      [0, 1, 2, 3].map(a => [0, 1, 2, 3].map(b => `<circle cx="${28 + a * 48}" cy="${28 + b * 48}" r="${5 + (a + b) * 2.7}"/>`).join('')).join(''),
+    ];
+    const SKINS = [['#fff', '#000'], ['#2a2a2a', '#fff'], ['#cfcfcf', '#000']];
+    const cardBg = (w, i) => {
+      if (w.image) return '#000; color:#fff';
+      const [bg, fg] = SKINS[i % SKINS.length];
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="${fg}">${SHAPES[i % SHAPES.length].replace(/"F"/g, `"${fg}"`)}</svg>`;
+      return `${bg} url('data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, '%27')}') 50% 43% / 62% auto no-repeat; color:${fg}`;
+    };
 
     const n = workTitles.length;
     const expanded = this.state.expanded;
@@ -726,9 +758,9 @@ class Component extends DCLogic {
         ...w,
         num: 'NO. ' + String(i + 1).padStart(2, '0'),
         img: w.image || 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
-        imgStyle: w.image ? 'position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:3px; opacity:0.5; filter:grayscale(1);' : 'display:none;',
+        imgStyle: w.image ? 'position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:34px; opacity:0.5; filter:grayscale(1);' : 'display:none;',
         badgeStyle: off
-          ? 'position:absolute; inset:0; border-radius:3px; background:rgba(0,0,0,0.78); display:flex; align-items:center; justify-content:center; text-align:center; padding:20px; font-size:12px; letter-spacing:0.12em; color:#d8d8d8; line-height:1.6;'
+          ? 'position:absolute; inset:0; border-radius:34px; background:rgba(0,0,0,0.78); display:flex; align-items:center; justify-content:center; text-align:center; padding:20px; font-size:12px; letter-spacing:0.12em; color:#d8d8d8; line-height:1.6;'
           : 'display:none;',
         badgeText: ui.off,
         meta: metaOf(w),
@@ -752,7 +784,7 @@ class Component extends DCLogic {
         },
         enter: () => {},
         leave: () => {},
-        style: `position:absolute; left:50%; top:50%; width:240px; height:340px; border-radius:4px; background:${cardBg(w)}; border:1px solid ${w.image ? 'rgba(255,255,255,0.5)' : '#000'}; box-shadow:0 12px 30px rgba(0,0,0,0.35); transform: translate(-50%,-50%) translateX(${dx}px) translateY(${dy}px) rotateZ(${rz}deg) rotateY(${ry}deg); transform-style:preserve-3d; z-index:${z}; transition: transform ${hc >= 0 ? 0.6 : 0.85}s cubic-bezier(.22,.61,.36,1), box-shadow 0.5s cubic-bezier(.22,.61,.36,1); --dx:${dx}px; --dy:${dy}px; --rz:${rz}deg; --ry:${ry}deg; will-change: transform;`
+        style: `position:absolute; left:50%; top:50%; width:240px; height:340px; border-radius:34px; background:${cardBg(w, i)}; overflow:hidden; box-shadow:0 0 0 2px #000, 0 16px 40px rgba(0,0,0,0.4); transform: translate(-50%,-50%) translateX(${dx}px) translateY(${dy}px) rotateZ(${rz}deg) rotateY(${ry}deg); transform-style:preserve-3d; z-index:${z}; transition: transform ${hc >= 0 ? 0.6 : 0.85}s cubic-bezier(.22,.61,.36,1), box-shadow 0.5s cubic-bezier(.22,.61,.36,1); --dx:${dx}px; --dy:${dy}px; --rz:${rz}deg; --ry:${ry}deg; will-change: transform;`
       };
     });
 
@@ -859,6 +891,9 @@ class Component extends DCLogic {
     return {
       t: T,
       heroWord1: heroWord,
+      heroLetters: [...heroWord].map(ch => ({ ch })),
+      ballRef: this.ballRef,
+      trackRef: this.trackRef,
       cx,
       ui,
       editing,
@@ -950,7 +985,7 @@ class Component extends DCLogic {
       archiveShownCount: String(archiveShown.length).padStart(2, '0'),
       moreLabel: this.state.archiveAll ? ui.less : ui.more + ' (' + (workTitles.length - archiveShown.length) + ')',
       moreStyle: workTitles.length > 3
-        ? 'margin:48px auto 0; display:block; padding:14px 32px; border-radius:100px; background:transparent; border:1px solid #000; color:#000; font-family:inherit; font-size:13px; cursor:pointer; transition:all .3s;'
+        ? 'margin:32px auto 0; display:block; padding:18px 36px; border-radius:100px; background:#fff; border:2px solid #000; color:#000; font-family:inherit; font-weight:700; font-size:16px; cursor:pointer; transition:all .3s;'
         : 'display:none;',
       toggleArchive: () => {
         this.setState({ archiveAll: !this.state.archiveAll });
@@ -964,8 +999,8 @@ class Component extends DCLogic {
       stackRef: this.stackRef,
       cursorRef: this.cursorRef,
       loaderStyle: this.state.loaded
-        ? 'opacity:0; visibility:hidden; pointer-events:none;'
-        : 'opacity:1; visibility:visible; pointer-events:auto;',
+        ? 'clip-path:circle(0% at 50% 50%); visibility:hidden; pointer-events:none;'
+        : '',
       loadFail: this.state.loadFail,
       retryLoad: () => location.reload(),
       loaderRef: this.loaderRef = this.loaderRef || React.createRef(),

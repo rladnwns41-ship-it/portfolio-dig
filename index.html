@@ -10,16 +10,15 @@
 <meta property="og:description" content="웹게임과 이것저것을 만드는 개발자 orrn의 포트폴리오.">
 <link rel="icon" href="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
 <link rel="preload" href="css/style.css" as="style">
-<link rel="preload" href="assets/fonts/9909fdfd-1190-4ad9-a177-e4ea41d31b35.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/9c589452-631c-43df-9046-d91a120e861d.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/d948129e-caef-46f9-a194-83efcbbab525.woff2" as="font" type="font/woff2" crossorigin>
-<style>x-dc{display:none!important}html,body{background:#fff}</style>
+<link rel="preload" href="assets/fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/nanum-round-EB.woff2" as="font" type="font/woff2" crossorigin>
+<style>x-dc{display:none!important}html,body{background:#000}</style>
 
 </head>
 <body>
 <x-dc>
 
-<div ref="{{ loaderRef }}" style="position:fixed; inset:0; z-index:99999; background:#fff; color:#000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:32px; transition:opacity .8s cubic-bezier(.22,.61,.36,1), visibility .8s; {{ loaderStyle }}">
+<div ref="{{ loaderRef }}" class="loader" style="{{ loaderStyle }}">
   <div ref="{{ loaderLogoRef }}" class="p1" style="opacity:0; transition:opacity .45s ease;">{{ heroWord1 }}</div>
   <div ref="{{ loaderMetaRef }}" class="loader-meta" style="opacity:0;">
     <div class="p3">
@@ -119,7 +118,7 @@
 <section id="top" class="p64">
   <div class="p65">
     <div ref="{{ heroRef }}" class="p66">
-      <span class="p67" data-edit="cx.heroWord">{{ heroWord1 }}</span>
+      <span class="p67" data-edit="cx.heroWord" aria-label="{{ heroWord1 }}"><sc-for list="{{ heroLetters }}" as="hl" hint-placeholder-count="4"><span class="hero-l" aria-hidden="true">{{ hl.ch }}</span></sc-for></span>
     </div>
   </div>
   <div class="p68" data-edit="t.heroKicker">
@@ -128,6 +127,7 @@
   <div class="p69" data-edit="t.heroTag">
     {{ t.heroTag }}
   </div>
+  <div ref="{{ ballRef }}" class="hero-ball" aria-hidden="true"></div>
   <div class="p70">
     <span data-edit="t.scroll">{{ t.scroll }}</span>
     <div class="p71"></div>
@@ -301,6 +301,7 @@
     {{ t.timelineTitle }}
   </h2>
   <div class="p155" data-layout="position:relative; padding-left:0;">
+    <div ref="{{ trackRef }}" class="time-track" aria-hidden="true"><div class="time-fill"></div><div class="time-ball"></div></div>
     <sc-for list="{{ timeline }}" as="e" hint-placeholder-count="5">
       <div data-edit-list="timeline:{{ e.i }}" class="reveal p156" data-layout="display:grid; grid-template-columns:120px 1fr 2fr; gap:48px; padding:40px 24px; border-top:1px solid rgba(255,255,255,0.08); align-items:baseline; margin:0 -24px; border-radius:16px; transition:background .5s, transform .5s cubic-bezier(.22,.61,.36,1);" data-reveal="" >
         <div class="p157">{{ e.year }}</div>
@@ -333,6 +334,7 @@
 <footer class="p165" data-layout="padding:40px 8vw; border-top:1px solid rgba(255,255,255,0.06); display:flex; justify-content:space-between; align-items:center; font-size:11px; color:#666; letter-spacing:0.1em;">
   <div><span data-edit="cx.footerCopy">{{ cx.footerCopy }}</span><span data-edit="t.footer">{{ t.footer }}</span></div>
   <div class="footer-legal"><a href="terms.html#terms" target="_blank" rel="noopener">{{ ui.terms }}</a><a href="terms.html#privacy" target="_blank" rel="noopener">{{ ui.privacy }}</a></div>
+  <div class="end-word" aria-hidden="true">{{ heroWord1 }}</div>
 </footer>
 
 <sc-if value="{{ showEditBar }}" hint-placeholder-val="{{ false }}">
@@ -354,6 +356,7 @@
 <script src="js/vendor/firebase-firestore.js"></script>
 <script src="js/doodle.js"></script>
 <script src="js/editor.js"></script>
+<script src="js/ball.js"></script>
 <script src="js/app.js"></script>
 <script src="js/vendor/dc-runtime.js"></script>
 <script src="https://ad47.onrender.com/ad.js" defer></script>
