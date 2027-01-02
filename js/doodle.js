@@ -344,7 +344,7 @@
 
     function resize() {
       const r = host.getBoundingClientRect();
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(fx ? 1.5 : 2, window.devicePixelRatio || 1);
       W = Math.max(1, r.width); H = Math.max(1, r.height);
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -355,7 +355,7 @@
     function drawPhoto() {
       c.fillStyle = '#0d0d10'; c.fillRect(0, 0, W, H);
       if (img && img.complete && img.naturalWidth) {
-        const s = Math.max(W / img.naturalWidth, H / img.naturalHeight) * (1 + Math.sin(time * 0.25) * 0.015);
+        const s = Math.max(W / img.naturalWidth, H / img.naturalHeight) ;
         const w = img.naturalWidth * s, h = img.naturalHeight * s;
         c.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
       }
@@ -387,7 +387,7 @@
       schedule();
     }
     function schedule() {
-      if (!raf && visible && !document.hidden && !reduce && entry) raf = requestAnimationFrame(loop);
+      if (!raf && visible && !document.hidden && !reduce && entry && (fx || bursts.length)) raf = requestAnimationFrame(loop);
     }
     function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; last = 0; }
 
@@ -409,6 +409,7 @@
         const a = rand(0, TAU), v = rand(70, 240);
         bursts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90, life: rand(0.6, 1.1), r: rand(1.2, 2.6), col: pick(cols) });
       }
+      schedule();
     };
     host.addEventListener('pointerdown', onDown);
 
@@ -426,7 +427,7 @@
         if (e.image) { img = new Image(); img.onload = () => render(0); img.src = e.image; }
         const make = EFFECTS[e.effect];
         fx = make ? make() : null;
-        if (fx) fx.resize(W, H);
+        resize();
         if (reduce) { time = 2; render(0); }
         else { render(0); schedule(); }
       },

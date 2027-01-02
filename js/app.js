@@ -380,10 +380,11 @@ class Component extends DCLogic {
 
   _observeReveal() {
     if (!this._io) return;
-    document.querySelectorAll('[data-reveal]').forEach(el => {
+    // 처음 보는 요소만 등록 (보이는 순간 한 번 나타나고 감시를 끝냄)
+    document.querySelectorAll('[data-reveal]:not(.in)').forEach(el => {
+      if (this._seen.has(el)) return;
+      this._seen.add(el);
       this._io.observe(el);
-      const r = el.getBoundingClientRect();
-      if (r.top < window.innerHeight && r.bottom > 0) el.classList.add('in');
     });
   }
 
@@ -467,11 +468,11 @@ class Component extends DCLogic {
       const txt = this.loaderPctRef?.current;
       if (bar) bar.style.width = pct + '%';
       if (txt) txt.textContent = String(Math.floor(pct)).padStart(2, '0');
-      if (pct < 100) setTimeout(step, 70);
+      if (pct < 100) setTimeout(step, 40);
       else {
         const meta = this.loaderMetaRef?.current;
         if (meta) meta.style.opacity = 0;
-        setTimeout(() => { alignLogo(); document.getElementById('boot')?.remove(); this.setState({ loaded: true }); }, 350);
+        setTimeout(() => { alignLogo(); document.getElementById('boot')?.remove(); this.setState({ loaded: true }); }, 120);
       }
     };
     fontsReady().then(step);
@@ -498,35 +499,43 @@ class Component extends DCLogic {
     // rAF-throttled scroll handler
     let ticking = false;
     let lastY = 0;
+    // 위치는 크기가 바뀔 때만 재고, 스크롤 중에는 계산만 한다
+    let spots = [], track = null, trackTop = 0, trackH = 0, winH = window.innerHeight, nowLink = null;
+    const measure = () => {
+      winH = window.innerHeight;
+      const y = window.scrollY;
+      spots = [...document.querySelectorAll('nav .p56 a')].map(a => {
+        const s = document.getElementById((a.getAttribute('href') || '').slice(1));
+        return s ? { a, top: s.getBoundingClientRect().top + y } : null;
+      }).filter(Boolean);
+      track = this.trackRef?.current;
+      if (track) { const r = track.getBoundingClientRect(); trackTop = r.top + y; trackH = r.height; }
+    };
     const apply = () => {
       ticking = false;
       const y = lastY;
       document.body.classList.toggle('scrolled', y > 80);
       const el = this.heroRef?.current;
-      if (el) {
-        if (y > 800) {
-          el.style.opacity = 0;
-        } else {
-          el.style.transform = `translateY(${y * 0.25}px)`;
-          el.style.opacity = Math.max(1 - y / 700, 0);
-        }
+      if (el && (y < winH || !el._gone)) {
+        el._gone = y >= winH;
+        el.style.transform = `translateY(${Math.min(y, winH) * 0.25}px)`;
+        el.style.opacity = Math.max(1 - y / 700, 0);
       }
       // 지금 보는 구역의 메뉴를 검게
-      const links = [...document.querySelectorAll('nav .p56 a')];
       let now = null;
-      links.forEach(a => {
-        const s = document.getElementById((a.getAttribute('href') || '').slice(1));
-        if (s && s.getBoundingClientRect().top < window.innerHeight * 0.45) now = a;
-      });
-      links.forEach(a => a.classList.toggle('on', a === now));
+      spots.forEach(s => { if (s.top - y < winH * 0.45) now = s.a; });
+      if (now !== nowLink) { nowLink?.classList.remove('on'); now?.classList.add('on'); nowLink = now; }
       // 이력의 선을 스크롤에 맞춰 채움
-      const track = this.trackRef?.current;
-      if (track) {
-        const b = track.getBoundingClientRect();
-        const at = Math.max(0, Math.min(b.height, window.innerHeight * 0.55 - b.top));
-        track.firstElementChild.style.height = at + 'px';
+      if (track && trackTop - y < winH && trackTop + trackH > y) {
+        const at = Math.max(0, Math.min(trackH, winH * 0.55 - trackTop + y));
+        track.firstElementChild.style.transform = `translateY(${at - trackH}px)`;
       }
     };
+    this._sizer = new ResizeObserver(() => { measure(); this._onScroll(); });
+    this._sizer.observe(document.body);
+    // 화면 밖의 움직임은 멈춤
+    this._idle = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('resting', !e.isIntersecting)));
+    requestAnimationFrame(() => document.querySelectorAll('.tool-window,#top').forEach(el => this._idle.observe(el)));
     this._onScroll = () => {
       lastY = Math.max(0, window.scrollY);
       if (!ticking) { ticking = true; requestAnimationFrame(apply); }
@@ -534,8 +543,9 @@ class Component extends DCLogic {
     window.addEventListener('scroll', this._onScroll, { passive: true });
 
     // reveal observer
+    this._seen = new WeakSet();
     this._io = new IntersectionObserver((entries) => {
-      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); this._io.unobserve(e.target); } });
     }, { threshold: 0.05 });
     requestAnimationFrame(() => this._observeReveal());
 
@@ -552,6 +562,8 @@ class Component extends DCLogic {
     document.removeEventListener('click', this._onEditClick, true);
 
     this._io?.disconnect();
+    this._sizer?.disconnect();
+    this._idle?.disconnect();
     if (this._ddStage) { this._ddStage.destroy(); this._ddStage = null; }
   }
 
