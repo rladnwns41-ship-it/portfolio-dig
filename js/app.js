@@ -429,7 +429,7 @@ class Component extends DCLogic {
       const limit = Date.now() + 4000;
       setTimeout(resolve, 4000);
       const check = () => {
-        Promise.all(["400 100px 'Fraunces'", "400 11px 'JetBrains Mono'", "400 14px 'Inter'"].map(f => document.fonts.load(f, 'dig 0')))
+        Promise.all(["400 100px 'Fraunces'", "400 11px 'JetBrains Mono'", "400 14px 'Inter'"].map(f => document.fonts.load(f, 'orrn 0')))
           .then(r => {
             // 아직 CSS가 안 붙었으면 빈 배열이 옴 → 다시 확인
             if (r.every(x => x.length)) resolve();
@@ -543,7 +543,7 @@ class Component extends DCLogic {
         heroTag: '나 그렇게 똑똑한 사람 아니고요.',
         scroll: 'Scroll',
         aboutTitle: '코드를 쓰는 것보다\n딸깍 하는 걸 좋아합니다.',
-        aboutP1: '안녕하세요 dig입니다. 코딩을 해서 돈을 좀 벌면 좋겠는데 못 벌고 있고요. 도메인 없어서 눈물 나고요. 잘 짜여진 코드 보면 침 흘리고요.',
+        aboutP1: '안녕하세요 orrn입니다. 코딩을 해서 돈을 좀 벌면 좋겠는데 못 벌고 있고요. 도메인 없어서 눈물 나고요. 잘 짜여진 코드 보면 침 흘리고요.',
         aboutP2: '프로젝트 한 10개 했었던 것 같고요. 절실하게 돈이 필요한 사람입니다.',
         stat1: 'Years shipping',
         stat2: 'Projects',
@@ -569,10 +569,10 @@ class Component extends DCLogic {
       },
       en: {
         heroKicker: 'Portfolio · 2022',
-        heroTag: 'Full-stack builder who digs a little too deep.',
+        heroTag: 'Full-stack builder who goes a little too deep.',
         scroll: 'Scroll',
         aboutTitle: 'I like taking code away\nmore than writing it.',
-        aboutP1: "Hi, I'm dig. I move across frontend and backend because I want to understand the whole product. Thin interfaces, clear logic — that's what I believe in.",
+        aboutP1: "Hi, I'm orrn. I move across frontend and backend because I want to understand the whole product. Thin interfaces, clear logic — that's what I believe in.",
         aboutP2: 'Lately I care about realtime collaboration, 3D interaction, and well-composed system design. Just a slightly odd person.',
         stat1: 'Years shipping',
         stat2: 'Projects',
@@ -608,14 +608,14 @@ class Component extends DCLogic {
       return v == null ? def : v;
     };
     const CX_DEF = {
-      navLogo: 'dig', navWork: 'Work', navArchive: 'Archive', navDoodle: 'Doodle', navAbout: 'About',
-      navStack: 'Stack', navJourney: 'Journey', navContact: 'Contact', heroWord: 'dig',
+      navLogo: 'orrn', navWork: 'Work', navArchive: 'Archive', navDoodle: 'Doodle', navAbout: 'About',
+      navStack: 'Stack', navJourney: 'Journey', navContact: 'Contact', heroWord: 'orrn',
       aboutEyebrow: '01 — About', stat1Num: '4', stat1Unit: 'y', stat2Num: '32', stat3Num: '∞', stat4Num: '08',
       workEyebrow: '02 — Selected Work', archiveEyebrow: '03 — Archive', doodleEyebrow: 'Doodle',
       stackEyebrow: '04 — Toolkit', timelineEyebrow: '05 — Journey', contactEyebrow: '06 — Contact',
       email: 'rladnwns54@gmail.com', emailHref: 'mailto:rladnwns54@gmail.com',
       github: 'rladnwns41-ship-it', githubHref: 'https://github.com/rladnwns41-ship-it',
-      quoteSign: 'dig · 2026', footerCopy: '© 2026 DIG — ',
+      quoteSign: 'orrn · 2026', footerCopy: '© 2026 ORRN — ',
     };
     const T0 = { ...T };
     const cx = {};

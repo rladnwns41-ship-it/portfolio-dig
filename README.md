@@ -1,4 +1,4 @@
-# dig Portfolio
+# orrn Portfolio
 
 압축을 풀고 index.html을 여세요. 정적 웹 호스팅에도 폴더 전체를 그대로 업로드하면 됩니다.
 
