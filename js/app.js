@@ -421,11 +421,30 @@ class Component extends DCLogic {
       const r = hero.getBoundingClientRect();
       logo.style.left = (r.left + r.width / 2) + 'px';
       logo.style.top = (r.top + r.height / 2) + 'px';
+      logo.style.fontSize = getComputedStyle(hero).fontSize;
     };
-    alignLogo();
+    // 글꼴이 준비된 뒤에 로고를 보여줌 (임시 글꼴 → 진짜 글꼴로 번쩍 바뀌는 것 방지, 최대 4초)
+    const fontsReady = () => new Promise(resolve => {
+      if (!document.fonts || !document.fonts.load) { resolve(); return; }
+      const limit = Date.now() + 4000;
+      setTimeout(resolve, 4000);
+      const check = () => {
+        Promise.all(["400 100px 'Fraunces'", "400 11px 'JetBrains Mono'", "400 14px 'Inter'"].map(f => document.fonts.load(f, 'dig 0')))
+          .then(r => {
+            // 아직 CSS가 안 붙었으면 빈 배열이 옴 → 다시 확인
+            if (r.every(x => x.length)) resolve();
+            else if (Date.now() < limit) setTimeout(check, 40);
+          }, () => resolve());
+      };
+      check();
+    });
     let pct = 0;
     const step = () => {
       alignLogo();
+      const mark = this.loaderLogoRef?.current;
+      const info = this.loaderMetaRef?.current;
+      if (mark) mark.style.opacity = 1;
+      if (info) info.style.opacity = 1;
       pct = Math.min(100, pct + Math.random() * 20 + 22);
       const bar = this.loaderBarRef?.current;
       const txt = this.loaderPctRef?.current;
@@ -435,10 +454,10 @@ class Component extends DCLogic {
       else {
         const meta = this.loaderMetaRef?.current;
         if (meta) meta.style.opacity = 0;
-        setTimeout(() => { alignLogo(); this.setState({ loaded: true }); }, 200);
+        setTimeout(() => { alignLogo(); this.setState({ loaded: true }); }, 350);
       }
     };
-    setTimeout(step, 30);
+    fontsReady().then(step);
 
     this.initFirebase();
     this.syncRoute();

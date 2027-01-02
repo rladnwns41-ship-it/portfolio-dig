@@ -9,6 +9,10 @@
 <meta property="og:title" content="dig — Portfolio">
 <meta property="og:description" content="웹게임과 이것저것을 만드는 개발자 dig의 포트폴리오.">
 <link rel="icon" href="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+<link rel="preload" href="css/style.css" as="style">
+<link rel="preload" href="assets/fonts/9909fdfd-1190-4ad9-a177-e4ea41d31b35.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/9c589452-631c-43df-9046-d91a120e861d.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/d948129e-caef-46f9-a194-83efcbbab525.woff2" as="font" type="font/woff2" crossorigin>
 <style>x-dc{display:none!important}html,body{background:#0a0a0a}</style>
 
 </head>
@@ -16,8 +20,8 @@
 <x-dc>
 
 <div ref="{{ loaderRef }}" style="position:fixed; inset:0; z-index:99999; background:#0a0a0a; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:32px; transition:opacity .8s cubic-bezier(.22,.61,.36,1), visibility .8s; {{ loaderStyle }}">
-  <div ref="{{ loaderLogoRef }}" class="p1">{{ heroWord1 }}</div>
-  <div ref="{{ loaderMetaRef }}" class="loader-meta">
+  <div ref="{{ loaderLogoRef }}" class="p1" style="opacity:0; transition:opacity .45s ease;">{{ heroWord1 }}</div>
+  <div ref="{{ loaderMetaRef }}" class="loader-meta" style="opacity:0;">
     <div class="p3">
       <div ref="{{ loaderBarRef }}" class="p4"></div>
     </div>
