@@ -5,7 +5,7 @@ window.createPortfolioComponent = function (DCLogic) {
 class Component extends DCLogic {
   state = {
     lang: 'ko', expanded: false, hoverCard: -1, mounted: false,
-    isAdmin: false, authed: false, loaded: false,
+    isAdmin: false, authed: false, loaded: false, loadFail: false,
     notices: [], dismissed: {},
     email: '', pw: '', error: '',
     workOff: {}, workClicks: {}, archiveAll: false, toast: '',
@@ -55,7 +55,8 @@ class Component extends DCLogic {
         });
         this.setState({ workOff, workClicks });
       }, err => console.warn('workStates error', err));
-      this._db.collection('works').orderBy('createdAt', 'asc').onSnapshot(snap => {
+      this._db.collection('works').orderBy('createdAt', 'asc').onSnapshot({ includeMetadataChanges: true }, snap => {
+        if (snap.metadata.fromCache) return; // 서버 응답이 아니면 무시
         const extra = snap.docs.map(d => {
           const v = d.data() || {};
           return {
@@ -73,6 +74,7 @@ class Component extends DCLogic {
           };
         });
         this.setState({ extra });
+        this._gotData('works');
       }, err => console.warn('works error', err));
       this._db.collection('doodles').orderBy('createdAt', 'desc').onSnapshot(snap => {
         const doodles = snap.docs.map(d => {
@@ -81,16 +83,30 @@ class Component extends DCLogic {
         });
         this.setState({ doodles });
       }, err => console.warn('doodles error', err));
-      this._db.collection('siteContent').doc('main').onSnapshot(doc => {
+      this._db.collection('siteContent').doc('main').onSnapshot({ includeMetadataChanges: true }, doc => {
+        if (doc.metadata.fromCache) return;
         const v = (doc && doc.exists && doc.data()) || {};
         this.setState({ content: { text: v.text || {}, lists: v.lists || {} } });
+        this._gotData('siteContent');
       }, err => console.warn('siteContent error', err));
-      this._db.collection('workEdits').onSnapshot(snap => {
+      this._db.collection('workEdits').onSnapshot({ includeMetadataChanges: true }, snap => {
+        if (snap.metadata.fromCache) return; // 서버 응답이 아니면 무시
         const workEdits = {};
         snap.docs.forEach(d => { workEdits[d.id] = d.data() || {}; });
         this.setState({ workEdits });
+        this._gotData('workEdits');
       }, err => console.warn('workEdits error', err));
     } catch (e) { console.warn('firebase init failed', e); }
+  }
+
+  // 내용이 서버에서 다 온 뒤에만 로딩 화면을 연다 (코드에 남은 옛 내용이 보이지 않게)
+  _gotData(name) {
+    this._got = this._got || {};
+    this._got[name] = true;
+    if (this._dataReady || !['works', 'workEdits', 'siteContent'].every(k => this._got[k])) return;
+    this._dataReady = true;
+    clearTimeout(this._failTimer);
+    if (this.state.loadFail) this.setState({ loadFail: false });
   }
 
   _ddItems() {
@@ -417,7 +433,7 @@ class Component extends DCLogic {
     const alignLogo = () => {
       const logo = this.loaderLogoRef?.current;
       const hero = this.heroRef?.current;
-      if (!logo || !hero || document.body.scrollTop > 0) return;
+      if (!logo || !hero || window.scrollY > 0) return;
       const r = hero.getBoundingClientRect();
       logo.style.left = (r.left + r.width / 2) + 'px';
       logo.style.top = (r.top + r.height / 2) + 'px';
@@ -445,7 +461,7 @@ class Component extends DCLogic {
       const info = this.loaderMetaRef?.current;
       if (mark) mark.style.opacity = 1;
       if (info) info.style.opacity = 1;
-      pct = Math.min(100, pct + Math.random() * 20 + 22);
+      pct = Math.min(this._dataReady ? 100 : 90, pct + Math.random() * 20 + 22);
       const bar = this.loaderBarRef?.current;
       const txt = this.loaderPctRef?.current;
       if (bar) bar.style.width = pct + '%';
@@ -458,6 +474,7 @@ class Component extends DCLogic {
       }
     };
     fontsReady().then(step);
+    this._failTimer = setTimeout(() => { if (!this._dataReady) this.setState({ loadFail: true }); }, 12000);
 
     this.initFirebase();
     this.syncRoute();
@@ -495,23 +512,22 @@ class Component extends DCLogic {
       }
       const pb = this.progressRef?.current;
       if (pb) {
-        const host = document.body;
+        const host = document.documentElement;
         const max = host.scrollHeight - host.clientHeight;
         const pct = max > 0 ? (y / max) * 100 : 0;
         pb.style.width = pct + '%';
       }
     };
     this._onScroll = () => {
-      lastY = document.body.scrollTop || window.scrollY;
+      lastY = Math.max(0, window.scrollY);
       if (!ticking) { ticking = true; requestAnimationFrame(apply); }
     };
-    document.body.addEventListener('scroll', this._onScroll, { passive: true });
     window.addEventListener('scroll', this._onScroll, { passive: true });
 
     // reveal observer
     this._io = new IntersectionObserver((entries) => {
       entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); });
-    }, { threshold: 0.05, root: document.body });
+    }, { threshold: 0.05 });
     requestAnimationFrame(() => this._observeReveal());
 
 
@@ -521,7 +537,7 @@ class Component extends DCLogic {
 
   componentWillUnmount() {
     window.removeEventListener('scroll', this._onScroll);
-    document.body.removeEventListener('scroll', this._onScroll);
+    clearTimeout(this._failTimer);
     window.removeEventListener('hashchange', this._onHash);
     window.removeEventListener('popstate', this._onHash);
     document.removeEventListener('click', this._onEditClick, true);
@@ -623,8 +639,8 @@ class Component extends DCLogic {
     Object.keys(T).forEach(k => { T[k] = String(ovOf('t.' + k, T[k])).trim(); });
     const EMPTY = '＋ 눌러서 입력';
     const ui = lang === 'ko'
-      ? { notice: '공지', close: '공지 닫기', prev: '이전', next: '다음', pick: '두들 선택', off: '지금은 비활성화되어 있습니다', more: '더보기', less: '접기', terms: '이용약관', privacy: '개인정보처리방침' }
-      : { notice: 'Notice', close: 'Dismiss notice', prev: 'Previous', next: 'Next', pick: 'Select doodle', off: 'Currently unavailable', more: 'More', less: 'Less', terms: 'Terms', privacy: 'Privacy' };
+      ? { notice: '공지', close: '공지 닫기', prev: '이전', next: '다음', pick: '두들 선택', off: '지금은 비활성화되어 있습니다', more: '더보기', less: '접기', terms: '이용약관', privacy: '개인정보처리방침', loadFail: '내용을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', retry: '다시 시도' }
+      : { notice: 'Notice', close: 'Dismiss notice', prev: 'Previous', next: 'Next', pick: 'Select doodle', off: 'Currently unavailable', more: 'More', less: 'Less', terms: 'Terms', privacy: 'Privacy', loadFail: "Couldn't load the content. Please check your connection.", retry: 'Try again' };
     if (editing) {
       Object.keys(T).forEach(k => { if (!T[k]) T[k] = EMPTY; });
       Object.keys(cx).forEach(k => { if (!cx[k]) cx[k] = EMPTY; });
@@ -758,17 +774,15 @@ class Component extends DCLogic {
       if (e && e.preventDefault) e.preventDefault();
       const target = document.getElementById(id);
       if (!target) return;
-      const host = (document.body.scrollHeight > document.body.clientHeight + 4) ? document.body : (document.scrollingElement || document.documentElement);
-      const startY = host.scrollTop;
-      const hostTop = host.getBoundingClientRect().top;
-      const endY = target.getBoundingClientRect().top - hostTop + startY - 60;
+      const startY = window.scrollY;
+      const endY = target.getBoundingClientRect().top + startY - 60;
       const dist = endY - startY;
       const dur = Math.min(1400, 600 + Math.abs(dist) * 0.3);
       const t0 = performance.now();
       const ease = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
       const tick = (t) => {
         const p = Math.min(1, (t - t0) / dur);
-        host.scrollTop = startY + dist * ease(p);
+        window.scrollTo({ top: startY + dist * ease(p), behavior: 'instant' });
         if (p < 1) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
@@ -955,6 +969,8 @@ class Component extends DCLogic {
       loaderStyle: this.state.loaded
         ? 'opacity:0; visibility:hidden; pointer-events:none;'
         : 'opacity:1; visibility:visible; pointer-events:auto;',
+      loadFail: this.state.loadFail,
+      retryLoad: () => location.reload(),
       loaderRef: this.loaderRef = this.loaderRef || React.createRef(),
       loaderLogoRef: this.loaderLogoRef = this.loaderLogoRef || React.createRef(),
       loaderMetaRef: this.loaderMetaRef = this.loaderMetaRef || React.createRef(),

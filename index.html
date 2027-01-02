@@ -27,6 +27,7 @@
     </div>
     <div ref="{{ loaderPctRef }}" class="p5">00</div>
   </div>
+  <sc-if value="{{ loadFail }}" hint-placeholder-val="{{ false }}"><div class="load-fail" role="alert">{{ ui.loadFail }}<button sc-camel-on-click="{{ retryLoad }}">{{ ui.retry }}</button></div></sc-if>
 </div>
 <helmet>
 <link rel="stylesheet" href="css/style.css">
