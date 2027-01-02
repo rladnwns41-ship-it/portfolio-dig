@@ -461,7 +461,7 @@ class Component extends DCLogic {
       const mark = this.loaderLogoRef?.current;
       const info = this.loaderMetaRef?.current;
       if (mark) mark.style.opacity = 1;
-      if (info) info.style.opacity = 1;
+      if (info && info.style.opacity !== '1') { info.style.transition = 'none'; info.style.opacity = 1; }
       pct = Math.min(this._dataReady ? 100 : 90, pct + Math.random() * 20 + 22);
       const bar = this.loaderBarRef?.current;
       const txt = this.loaderPctRef?.current;
@@ -471,7 +471,7 @@ class Component extends DCLogic {
       else {
         const meta = this.loaderMetaRef?.current;
         if (meta) meta.style.opacity = 0;
-        setTimeout(() => { alignLogo(); this.setState({ loaded: true }); }, 350);
+        setTimeout(() => { alignLogo(); document.getElementById('boot')?.remove(); this.setState({ loaded: true }); }, 350);
       }
     };
     fontsReady().then(step);

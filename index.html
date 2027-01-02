@@ -12,10 +12,12 @@
 <link rel="preload" href="css/style.css" as="style">
 <link rel="preload" href="assets/fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/nanum-round-EB.woff2" as="font" type="font/woff2" crossorigin>
-<style>x-dc{display:none!important}html,body{background:#000}</style>
+<style>x-dc{display:none!important}html,body{background:#000}#boot{position:fixed;inset:0;z-index:99998;background:#000}#boot i{position:absolute;left:50%;bottom:calc(max(5vh,28px) + 29px);width:150px;height:8px;margin-left:-75px;border-radius:9px;background:#333}</style>
 
 </head>
 <body>
+<!-- 첫 순간부터 깔리는 검은 로딩 화면. 진짜 로딩 화면이 열릴 때 치움 (js/app.js) -->
+<div id="boot" aria-hidden="true"><i></i></div>
 <x-dc>
 
 <div ref="{{ loaderRef }}" class="loader" style="{{ loaderStyle }}">
