@@ -682,11 +682,8 @@ class Component extends DCLogic {
       this._toastTimer = setTimeout(() => this.setState({ toast: '' }), 2600);
     };
 
-    // 카드마다 겹치지 않는 색 (황금각 간격 색상)
-    const cardBg = (i) => {
-      const h = Math.round((i * 137.508 + 345) % 360);
-      return `linear-gradient(135deg, hsl(${h},48%,17%), hsl(${h},40%,7%))`;
-    };
+    // 흑백 카드: 사진이 있으면 검은 카드, 없으면 흰 카드
+    const cardBg = (w) => (w.image ? '#000; color:#fff' : '#fff; color:#000');
 
     const n = workTitles.length;
     const expanded = this.state.expanded;
@@ -729,9 +726,9 @@ class Component extends DCLogic {
         ...w,
         num: 'NO. ' + String(i + 1).padStart(2, '0'),
         img: w.image || 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==',
-        imgStyle: w.image ? 'position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:20px; opacity:0.55;' : 'display:none;',
+        imgStyle: w.image ? 'position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:3px; opacity:0.5; filter:grayscale(1);' : 'display:none;',
         badgeStyle: off
-          ? 'position:absolute; inset:0; border-radius:20px; background:rgba(8,8,9,0.72); backdrop-filter:blur(2px); display:flex; align-items:center; justify-content:center; text-align:center; padding:20px; font-size:12px; letter-spacing:0.12em; color:#d8d8d8; line-height:1.6;'
+          ? 'position:absolute; inset:0; border-radius:3px; background:rgba(0,0,0,0.78); display:flex; align-items:center; justify-content:center; text-align:center; padding:20px; font-size:12px; letter-spacing:0.12em; color:#d8d8d8; line-height:1.6;'
           : 'display:none;',
         badgeText: ui.off,
         meta: metaOf(w),
@@ -755,7 +752,7 @@ class Component extends DCLogic {
         },
         enter: () => {},
         leave: () => {},
-        style: `position:absolute; left:50%; top:50%; width:240px; height:340px; border-radius:20px; background:${cardBg(i)}; ${off ? 'filter:grayscale(1) brightness(0.65);' : ''} border:1px solid rgba(255,255,255,0.12); box-shadow:0 20px 40px rgba(0,0,0,0.4); transform: translate(-50%,-50%) translateX(${dx}px) translateY(${dy}px) rotateZ(${rz}deg) rotateY(${ry}deg); transform-style:preserve-3d; z-index:${z}; transition: transform ${hc >= 0 ? 0.6 : 0.85}s cubic-bezier(.22,.61,.36,1), box-shadow 0.5s cubic-bezier(.22,.61,.36,1); --dx:${dx}px; --dy:${dy}px; --rz:${rz}deg; --ry:${ry}deg; will-change: transform;`
+        style: `position:absolute; left:50%; top:50%; width:240px; height:340px; border-radius:4px; background:${cardBg(w)}; border:1px solid ${w.image ? 'rgba(255,255,255,0.5)' : '#000'}; box-shadow:0 12px 30px rgba(0,0,0,0.35); transform: translate(-50%,-50%) translateX(${dx}px) translateY(${dy}px) rotateZ(${rz}deg) rotateY(${ry}deg); transform-style:preserve-3d; z-index:${z}; transition: transform ${hc >= 0 ? 0.6 : 0.85}s cubic-bezier(.22,.61,.36,1), box-shadow 0.5s cubic-bezier(.22,.61,.36,1); --dx:${dx}px; --dy:${dy}px; --rz:${rz}deg; --ry:${ry}deg; will-change: transform;`
       };
     });
 
@@ -765,10 +762,10 @@ class Component extends DCLogic {
       .map(x => x.w);
     const archiveShown = this.state.archiveAll ? archiveSorted : archiveSorted.slice(0, 3);
 
-    const btnBase = 'background:transparent; border:none; color:#f5f5f5; font-family:inherit; font-size:11px; padding:6px 12px; border-radius:100px; cursor:pointer; letter-spacing:0.08em; transition:all .3s;';
-    const btnActive = 'background:#f5f5f5; color:#0a0a0a; ' + btnBase.replace('color:#f5f5f5;','');
-    const koBtnStyle = lang === 'ko' ? 'background:#f5f5f5; color:#0a0a0a; border:none; font-family:inherit; font-size:11px; padding:6px 12px; border-radius:100px; cursor:pointer; letter-spacing:0.08em; transition:all .3s;' : btnBase + ' color:#888;';
-    const enBtnStyle = lang === 'en' ? 'background:#f5f5f5; color:#0a0a0a; border:none; font-family:inherit; font-size:11px; padding:6px 12px; border-radius:100px; cursor:pointer; letter-spacing:0.08em; transition:all .3s;' : btnBase + ' color:#888;';
+    const btnBase = 'background:transparent; border:none; color:#000; font-family:inherit; font-size:11px; padding:6px 12px; border-radius:100px; cursor:pointer; letter-spacing:0.08em; transition:all .3s;';
+    const btnActive = 'background:#000; color:#fff; ' + btnBase.replace('color:#000;','');
+    const koBtnStyle = lang === 'ko' ? 'background:#000; color:#fff; border:none; font-family:inherit; font-size:11px; padding:6px 12px; border-radius:100px; cursor:pointer; letter-spacing:0.08em; transition:all .3s;' : btnBase + ' color:#666;';
+    const enBtnStyle = lang === 'en' ? 'background:#000; color:#fff; border:none; font-family:inherit; font-size:11px; padding:6px 12px; border-radius:100px; cursor:pointer; letter-spacing:0.08em; transition:all .3s;' : btnBase + ' color:#666;';
 
     const scrollToId = (id) => (e) => {
       if (e && e.preventDefault) e.preventDefault();
@@ -909,8 +906,8 @@ class Component extends DCLogic {
       ddDots: ddItems.map((d, i) => ({
         go: () => this.setState({ ddSel: i }),
         style: i === ddI
-          ? 'width:26px; height:6px; border-radius:9px; background:#f5f5f5; border:none; padding:0; cursor:pointer; transition:width .4s;'
-          : 'width:6px; height:6px; border-radius:9px; background:rgba(255,255,255,0.22); border:none; padding:0; cursor:pointer; transition:width .4s;',
+          ? 'width:26px; height:6px; border-radius:9px; background:#000; border:none; padding:0; cursor:pointer; transition:width .4s;'
+          : 'width:6px; height:6px; border-radius:9px; background:#bbb; border:none; padding:0; cursor:pointer; transition:width .4s;',
       })),
       langLabel: lang === 'ko' ? 'EN' : 'KO',
       toggleLang: () => this.setLang(lang === 'ko' ? 'en' : 'ko'),
@@ -953,7 +950,7 @@ class Component extends DCLogic {
       archiveShownCount: String(archiveShown.length).padStart(2, '0'),
       moreLabel: this.state.archiveAll ? ui.less : ui.more + ' (' + (workTitles.length - archiveShown.length) + ')',
       moreStyle: workTitles.length > 3
-        ? 'margin:48px auto 0; display:block; padding:14px 32px; border-radius:100px; background:transparent; border:1px solid rgba(255,255,255,0.15); color:#aaa; font-family:inherit; font-size:12px; letter-spacing:0.2em; text-transform:uppercase; cursor:pointer; transition:all .3s;'
+        ? 'margin:48px auto 0; display:block; padding:14px 32px; border-radius:100px; background:transparent; border:1px solid #000; color:#000; font-family:inherit; font-size:13px; cursor:pointer; transition:all .3s;'
         : 'display:none;',
       toggleArchive: () => {
         this.setState({ archiveAll: !this.state.archiveAll });
