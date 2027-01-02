@@ -375,12 +375,6 @@ class Component extends DCLogic {
   componentDidUpdate() {
     this._observeReveal();
     this._syncDoodleStage();
-    // 로딩이 끝나면 그 자리에서 공이 태어난다
-    if (this.state.loaded && !this._ball && window.OrrnBall && this.ballRef?.current) {
-      const stage = this.ballRef.current.parentElement;
-      this._ball = window.OrrnBall.start(stage, this.ballRef.current, () => [...stage.querySelectorAll('.hero-l')]);
-      this._onScroll();
-    }
     if (window.DigEditor) window.DigEditor.setEditing(this._editing());
   }
 
@@ -433,7 +427,6 @@ class Component extends DCLogic {
     this.progressRef = React.createRef();
     this.doodleStageRef = React.createRef();
     this.doodleFlowRef = React.createRef();
-    this.ballRef = React.createRef();
     this.trackRef = React.createRef();
 
     // fake progress → hide loader
@@ -526,13 +519,12 @@ class Component extends DCLogic {
         if (s && s.getBoundingClientRect().top < window.innerHeight * 0.45) now = a;
       });
       links.forEach(a => a.classList.toggle('on', a === now));
-      // 이력의 공을 스크롤에 맞춰 굴림
+      // 이력의 선을 스크롤에 맞춰 채움
       const track = this.trackRef?.current;
       if (track) {
         const b = track.getBoundingClientRect();
         const at = Math.max(0, Math.min(b.height, window.innerHeight * 0.55 - b.top));
         track.firstElementChild.style.height = at + 'px';
-        track.lastElementChild.style.transform = `translateY(${at}px)`;
       }
     };
     this._onScroll = () => {
@@ -560,7 +552,6 @@ class Component extends DCLogic {
     document.removeEventListener('click', this._onEditClick, true);
 
     this._io?.disconnect();
-    this._ball?.stop();
     if (this._ddStage) { this._ddStage.destroy(); this._ddStage = null; }
   }
 
@@ -891,8 +882,6 @@ class Component extends DCLogic {
     return {
       t: T,
       heroWord1: heroWord,
-      heroLetters: [...heroWord].map(ch => ({ ch })),
-      ballRef: this.ballRef,
       trackRef: this.trackRef,
       cx,
       ui,
