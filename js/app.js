@@ -515,7 +515,7 @@ class Component extends DCLogic {
     // 위치는 크기가 바뀔 때만 재고, 스크롤 중에는 계산만 한다
     let spots = [], track = null, trackTop = 0, trackH = 0, winH = window.innerHeight, nowLink = null;
     const native = !!(window.CSS && CSS.supports('(animation-timeline: view()) and (view-timeline-inset: 55% 45%)'));
-    let wasDown = null;
+    let wasDown = null, turnY = 0, away = false;
     const measure = () => {
       winH = window.innerHeight;
       const y = window.scrollY;
@@ -530,6 +530,11 @@ class Component extends DCLogic {
       ticking = false;
       const y = lastY;
       const down = y > 80;
+      // 내리면 메뉴 숨김, 올리면 나타남 (손떨림 정도의 움직임은 무시)
+      const yy = Math.min(y, document.documentElement.scrollHeight - winH);
+      if (away ? yy > turnY : yy < turnY) turnY = yy;
+      const next = yy < 120 ? false : away ? turnY - yy < 14 : yy - turnY > 14;
+      if (next !== away) { away = next; turnY = yy; document.body.classList.toggle('nav-away', away); }
       if (down !== wasDown) { wasDown = down; document.body.classList.toggle('scrolled', down); }
       const el = this.heroRef?.current;
       if (!native && el && (y < winH || !el._gone)) {

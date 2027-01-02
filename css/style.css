@@ -925,8 +925,9 @@ nav .p63{border:0;background:#e9e9e9;padding:4px;margin-left:8px}
 #top .p69{right:calc(var(--gap) + 26px);bottom:6vh;color:#000;font-size:16px;font-weight:600}
 #top .p70{bottom:5vh;color:#000;font-size:0;gap:0}
 #top .p70::after{content:"";width:30px;height:50px;border-radius:99px;border:2px solid #000;background:none}
-#top .p70::before{content:"";position:absolute;left:50%;top:9px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#000;animation:dropDot 1.7s var(--ease) infinite}
-@keyframes dropDot{0%{transform:none}60%,100%{transform:translateY(22px)}}
+#top .p70::before{content:"";position:absolute;left:50%;top:9px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#000;animation:dropDot 3s ease-in-out infinite}
+/* 천천히 내려가서 사라지고, 안 보이는 동안 위로 돌아온다 */
+@keyframes dropDot{0%{transform:none;opacity:0}18%{transform:none;opacity:1}68%{transform:translateY(22px);opacity:1}86%,100%{transform:translateY(22px);opacity:0}}
 .resting .tool-rail,#top.resting .p70::before{animation-play-state:paused}
 
 /* 제목 */
@@ -1081,7 +1082,12 @@ footer.p165{padding:16px 20px 0!important}.end-word{font-size:27vw;margin:22px 0
 .tool-window::before,.tool-window::after{content:"";position:absolute;z-index:2;top:0;bottom:0;width:5%;pointer-events:none;background:linear-gradient(90deg,#fff,rgba(255,255,255,0))}
 .tool-window::before{left:0}.tool-window::after{right:0;transform:scaleX(-1)}
 .tool-rail{backface-visibility:hidden}
-nav.p53{will-change:transform}
+nav.p53{will-change:transform;left:var(--side)!important;right:var(--side)!important;transition:transform .45s var(--ease)}
+:root{--side:max(32px,calc(50vw - 560px))}
+@media(max-width:700px){:root{--side:18px}.p6{width:calc(100vw - 2 * var(--side))}}
+@media(max-width:370px){:root{--side:12px}}
+/* 내리면 메뉴가 위로 숨고, 올리면 다시 나타남 */
+body.nav-away:not(.dig-edit) nav.p53:not(:has(:focus-visible)){transform:translateY(calc(-100% - 30px))}
 section{contain:layout style}
 .dd-canvas.breathe{animation:breathe 12.5s ease-in-out infinite alternate}
 @keyframes breathe{to{transform:scale(1.03)}}
