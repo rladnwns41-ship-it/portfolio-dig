@@ -983,7 +983,7 @@ section h2,section .p74,section .p94,section .p108,section .p143,section .p154,.
 .p140{padding:170px 0 90px}.p141{padding:0 5vw;margin-bottom:44px}
 .tool-tile,.tool-tile:hover{background:var(--soft)}
 .tool-tile{width:104px;height:104px;border:0;border-radius:50%;transition:transform .5s var(--spring),background .3s}
-.tool-tile img{width:46px;height:46px;filter:grayscale(1) contrast(1.25);transition:filter .3s}
+.tool-tile img{width:46px;height:46px}
 .tool-tile:hover,.tool-rail:nth-child(2) .tool-tile:hover{background:#000;transform:scale(1.12)}
 .tool-tile:hover img{filter:brightness(0) invert(1)}
 .p144{padding:56px 5vw 0;gap:var(--gap)}
@@ -1073,5 +1073,26 @@ footer.p165{padding:16px 20px 0!important}.end-word{font-size:27vw;margin:22px 0
 @media(max-height:500px) and (orientation:landscape) and (pointer:coarse){nav.p53{left:8px!important;right:8px!important;border-radius:99px!important}section:not(#top){padding-top:64px!important;padding-bottom:64px!important}}
 @media(prefers-reduced-motion:reduce){#top .p70::before{animation:none}.loader{transition:none}}
 @media(max-width:360px){nav.p53{padding:10px 8px 8px!important}nav .p56{gap:0!important}}
-/* 폰: 흐르는 아이콘 줄의 가장자리 흐림은 매 프레임 다시 그려서 무거우므로 뺌 */
-@media(hover:none){.tool-window{-webkit-mask-image:none;mask-image:none}.tool-tile,.tool-tile img{transition:none}}
+
+/* ---------- 성능 ----------
+   보이는 건 그대로 두고, 매 프레임 드는 일을 GPU 합성으로 넘긴다. */
+/* 아이콘 줄 가장자리 흐림: 마스크 대신 고정된 그라데이션을 덮음 (다시 그릴 일이 없음) */
+.tool-window{position:relative;-webkit-mask-image:none;mask-image:none}
+.tool-window::before,.tool-window::after{content:"";position:absolute;z-index:2;top:0;bottom:0;width:5%;pointer-events:none;background:linear-gradient(90deg,#fff,rgba(255,255,255,0))}
+.tool-window::before{left:0}.tool-window::after{right:0;transform:scaleX(-1)}
+.tool-rail{backface-visibility:hidden}
+nav.p53{will-change:transform}
+section{contain:layout style}
+.dd-canvas.breathe{animation:breathe 12.5s ease-in-out infinite alternate}
+@keyframes breathe{to{transform:scale(1.03)}}
+#doodle.resting .dd-canvas{animation-play-state:paused}
+.loader,#boot{touch-action:none}
+/* 스크롤에 따라 움직이는 것들: 스크립트 없이 브라우저가 직접 움직임 */
+@supports (animation-timeline:view()) and (view-timeline-inset:55% 45%){
+#top .p66{animation:heroLeave linear both;animation-timeline:scroll(root);animation-range:0 700px}
+@keyframes heroLeave{to{transform:translateY(175px);opacity:0}}
+.time-track{view-timeline:--years block;view-timeline-inset:55% 45%}
+.time-fill{animation:yearsFill linear both;animation-timeline:--years;animation-range:cover 0% cover 100%}
+@keyframes yearsFill{from{transform:translateY(-101%)}to{transform:none}}
+}
+@media(prefers-reduced-motion:reduce){.dd-canvas.breathe{animation:none}}

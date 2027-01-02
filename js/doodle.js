@@ -338,13 +338,14 @@
     canvas.setAttribute('aria-hidden', 'true');
     host.appendChild(canvas);
     const c = canvas.getContext('2d');
-    let W = 1, H = 1, entry = null, fx = null, bursts = [], img = null;
+    let W = 1, H = 1, entry = null, fx = null, bursts = [], img = null, shot = null;
     let raf = 0, last = 0, time = 0, visible = true;
     const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     function resize() {
       const r = host.getBoundingClientRect();
-      const dpr = Math.min(fx ? 1.5 : 2, window.devicePixelRatio || 1);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      shot = null;
       W = Math.max(1, r.width); H = Math.max(1, r.height);
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -355,9 +356,17 @@
     function drawPhoto() {
       c.fillStyle = '#0d0d10'; c.fillRect(0, 0, W, H);
       if (img && img.complete && img.naturalWidth) {
-        const s = Math.max(W / img.naturalWidth, H / img.naturalHeight) ;
-        const w = img.naturalWidth * s, h = img.naturalHeight * s;
-        c.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+        if (!shot) {
+          // 큰 원본을 매번 줄이지 않도록 화면 크기로 한 번만 줄여 둔다
+          const k = canvas.width / W, s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+          shot = document.createElement('canvas');
+          shot.width = Math.round(img.naturalWidth * s * k); shot.height = Math.round(img.naturalHeight * s * k);
+          const q = shot.getContext('2d'); q.imageSmoothingQuality = 'high';
+          q.drawImage(img, 0, 0, shot.width, shot.height);
+          shot.w = img.naturalWidth * s; shot.h = img.naturalHeight * s;
+        }
+        const z = fx ? 1.015 + Math.sin(time * 0.25) * 0.015 : 1;
+        c.drawImage(shot, (W - shot.w * z) / 2, (H - shot.h * z) / 2, shot.w * z, shot.h * z);
       }
     }
 
@@ -423,10 +432,11 @@
         if (entry && entry.__sg === sg) return;
         e = { ...e, __sg: sg };
         entry = e; bursts = [];
-        img = null;
+        img = null; shot = null;
         if (e.image) { img = new Image(); img.onload = () => render(0); img.src = e.image; }
         const make = EFFECTS[e.effect];
         fx = make ? make() : null;
+        canvas.classList.toggle('breathe', !fx);
         resize();
         if (reduce) { time = 2; render(0); }
         else { render(0); schedule(); }

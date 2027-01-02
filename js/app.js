@@ -43,7 +43,7 @@ class Component extends DCLogic {
           const ts = v.createdAt && v.createdAt.toDate ? v.createdAt.toDate() : new Date();
           return { id: d.id, text: v.text || '', date: `${ts.getFullYear()}.${String(ts.getMonth()+1).padStart(2,'0')}.${String(ts.getDate()).padStart(2,'0')}` };
         });
-        this.setState({ notices });
+        this._put({ notices });
       }, err => console.warn('notices error', err));
       this._db.collection('workStates').onSnapshot(snap => {
         const workOff = {};
@@ -53,7 +53,7 @@ class Component extends DCLogic {
           if (v.disabled) workOff[d.id] = true;
           workClicks[d.id] = Number(v.clicks) || 0;
         });
-        this.setState({ workOff, workClicks });
+        this._put({ workOff, workClicks });
       }, err => console.warn('workStates error', err));
       this._db.collection('works').orderBy('createdAt', 'asc').onSnapshot({ includeMetadataChanges: true }, snap => {
         if (snap.metadata.fromCache) return; // 서버 응답이 아니면 무시
@@ -73,7 +73,7 @@ class Component extends DCLogic {
             isExtra: true,
           };
         });
-        this.setState({ extra });
+        this._put({ extra });
         this._gotData('works');
       }, err => console.warn('works error', err));
       this._db.collection('doodles').orderBy('createdAt', 'desc').onSnapshot(snap => {
@@ -81,22 +81,32 @@ class Component extends DCLogic {
           const v = d.data() || {};
           return { id: d.id, title: v.title || '', desc: v.desc || '', image: v.image || '', link: v.link || '', effect: v.effect || 'none' };
         });
-        this.setState({ doodles });
+        this._put({ doodles });
       }, err => console.warn('doodles error', err));
       this._db.collection('siteContent').doc('main').onSnapshot({ includeMetadataChanges: true }, doc => {
         if (doc.metadata.fromCache) return;
         const v = (doc && doc.exists && doc.data()) || {};
-        this.setState({ content: { text: v.text || {}, lists: v.lists || {} } });
+        this._put({ content: { text: v.text || {}, lists: v.lists || {} } });
         this._gotData('siteContent');
       }, err => console.warn('siteContent error', err));
       this._db.collection('workEdits').onSnapshot({ includeMetadataChanges: true }, snap => {
         if (snap.metadata.fromCache) return; // 서버 응답이 아니면 무시
         const workEdits = {};
         snap.docs.forEach(d => { workEdits[d.id] = d.data() || {}; });
-        this.setState({ workEdits });
+        this._put({ workEdits });
         this._gotData('workEdits');
       }, err => console.warn('workEdits error', err));
     } catch (e) { console.warn('firebase init failed', e); }
+  }
+
+  // 따로따로 도착하는 데이터를 모아 한 프레임에 한 번만 다시 그린다
+  _put(patch) {
+    if (!this._late) {
+      this._late = {};
+      const flush = () => { const p = this._late; this._late = null; clearTimeout(tm); cancelAnimationFrame(rf); this.setState(p); };
+      const rf = requestAnimationFrame(flush), tm = setTimeout(flush, 120);
+    }
+    Object.assign(this._late, patch);
   }
 
   // 내용이 서버에서 다 온 뒤에만 로딩 화면을 연다 (코드에 남은 옛 내용이 보이지 않게)
@@ -456,6 +466,9 @@ class Component extends DCLogic {
       };
       check();
     });
+    const hold = (e) => { if (!this.state.loaded && !this.state.isAdmin && e.cancelable) e.preventDefault(); };
+    ['wheel', 'touchmove'].forEach(k => window.addEventListener(k, hold, { passive: false }));
+    this._unhold = () => ['wheel', 'touchmove'].forEach(k => window.removeEventListener(k, hold));
     let pct = 0;
     const step = () => {
       alignLogo();
@@ -472,7 +485,7 @@ class Component extends DCLogic {
       else {
         const meta = this.loaderMetaRef?.current;
         if (meta) meta.style.opacity = 0;
-        setTimeout(() => { alignLogo(); document.getElementById('boot')?.remove(); this.setState({ loaded: true }); }, 120);
+        setTimeout(() => { alignLogo(); this._unhold(); window.scrollTo({ top: 0, behavior: 'instant' }); document.getElementById('boot')?.remove(); this.setState({ loaded: true }); }, 120);
       }
     };
     fontsReady().then(step);
@@ -501,6 +514,8 @@ class Component extends DCLogic {
     let lastY = 0;
     // 위치는 크기가 바뀔 때만 재고, 스크롤 중에는 계산만 한다
     let spots = [], track = null, trackTop = 0, trackH = 0, winH = window.innerHeight, nowLink = null;
+    const native = !!(window.CSS && CSS.supports('(animation-timeline: view()) and (view-timeline-inset: 55% 45%)'));
+    let wasDown = null;
     const measure = () => {
       winH = window.innerHeight;
       const y = window.scrollY;
@@ -514,9 +529,10 @@ class Component extends DCLogic {
     const apply = () => {
       ticking = false;
       const y = lastY;
-      document.body.classList.toggle('scrolled', y > 80);
+      const down = y > 80;
+      if (down !== wasDown) { wasDown = down; document.body.classList.toggle('scrolled', down); }
       const el = this.heroRef?.current;
-      if (el && (y < winH || !el._gone)) {
+      if (!native && el && (y < winH || !el._gone)) {
         el._gone = y >= winH;
         el.style.transform = `translateY(${Math.min(y, winH) * 0.25}px)`;
         el.style.opacity = Math.max(1 - y / 700, 0);
@@ -526,7 +542,7 @@ class Component extends DCLogic {
       spots.forEach(s => { if (s.top - y < winH * 0.45) now = s.a; });
       if (now !== nowLink) { nowLink?.classList.remove('on'); now?.classList.add('on'); nowLink = now; }
       // 이력의 선을 스크롤에 맞춰 채움
-      if (track && trackTop - y < winH && trackTop + trackH > y) {
+      if (!native && track && trackTop - y < winH && trackTop + trackH > y) {
         const at = Math.max(0, Math.min(trackH, winH * 0.55 - trackTop + y));
         track.firstElementChild.style.transform = `translateY(${at - trackH}px)`;
       }
